@@ -1,0 +1,123 @@
+{
+    "projects": {
+        "08BD2CDF-0887-7217-01BE-67F047593ED2": {
+            "config-debug": {
+                "additionalDependencies": [
+                    "cpu-core-debug.lib",
+                    "cpu-render-debug.lib",
+                    "cpu-engine-debug.lib"
+                ],
+                "additionalIncludeDirectories": [
+                    "$(SolutionDir)../lib/cpulib/include/cpu-core/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-render/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-engine/"
+                ],
+                "additionalLibraryDirectories": [
+                    "$(SolutionDir)../lib/cpulib/lib/"
+                ],
+                "preprocessorDefinitions": []
+            },
+            "config-release": {
+                "additionalDependencies": [
+                    "cpu-core.lib",
+                    "cpu-render.lib",
+                    "cpu-engine.lib"
+                ],
+                "additionalIncludeDirectories": [
+                    "$(SolutionDir)../lib/cpulib/include/cpu-core/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-render/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-engine/"
+                ],
+                "additionalLibraryDirectories": [
+                    "$(SolutionDir)../lib/cpulib/lib/"
+                ],
+                "preprocessorDefinitions": []
+            },
+            "dependencies": [
+                "451A7995-382E-1036-14D1-485773734409"
+            ],
+            "dependents": [],
+            "name": "Client",
+            "property-lib": false,
+            "property-pch": true,
+            "property-vcpkg": false,
+            "property-window": true
+        },
+        "08DB26BF-7C90-4011-6C5D-71FD34C557E8": {
+            "config-debug": {
+                "additionalDependencies": [
+                    "cpu-core-debug.lib",
+                    "cpu-render-debug.lib",
+                    "cpu-engine-debug.lib"
+                ],
+                "additionalIncludeDirectories": [
+                    "$(SolutionDir)../lib/cpulib/include/cpu-core/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-render/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-engine/"
+                ],
+                "additionalLibraryDirectories": [
+                    "$(SolutionDir)../lib/cpulib/lib/"
+                ],
+                "preprocessorDefinitions": []
+            },
+            "config-release": {
+                "additionalDependencies": [
+                    "cpu-core.lib",
+                    "cpu-render.lib",
+                    "cpu-engine.lib"
+                ],
+                "additionalIncludeDirectories": [
+                    "$(SolutionDir)../lib/cpulib/include/cpu-core/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-render/",
+                    "$(SolutionDir)../lib/cpulib/include/cpu-engine/"
+                ],
+                "additionalLibraryDirectories": [
+                    "$(SolutionDir)../lib/cpulib/lib/"
+                ],
+                "preprocessorDefinitions": []
+            },
+            "dependencies": [
+                "451A7995-382E-1036-14D1-485773734409"
+            ],
+            "dependents": [],
+            "name": "Server",
+            "property-lib": false,
+            "property-pch": true,
+            "property-vcpkg": false,
+            "property-window": true
+        },
+        "451A7995-382E-1036-14D1-485773734409": {
+            "config-debug": {
+                "additionalDependencies": [],
+                "additionalIncludeDirectories": [],
+                "additionalLibraryDirectories": [],
+                "preprocessorDefinitions": []
+            },
+            "config-release": {
+                "additionalDependencies": [],
+                "additionalIncludeDirectories": [],
+                "additionalLibraryDirectories": [],
+                "preprocessorDefinitions": []
+            },
+            "dependencies": [],
+            "dependents": [
+                "08BD2CDF-0887-7217-01BE-67F047593ED2",
+                "08DB26BF-7C90-4011-6C5D-71FD34C557E8"
+            ],
+            "name": "Network",
+            "property-lib": true,
+            "property-pch": false,
+            "property-vcpkg": false,
+            "property-window": false
+        }
+    },
+    "projects_name_to_guid": {
+        "Client": "08BD2CDF-0887-7217-01BE-67F047593ED2",
+        "Network": "451A7995-382E-1036-14D1-485773734409",
+        "Server": "08DB26BF-7C90-4011-6C5D-71FD34C557E8"
+    },
+    "solution_guid": "05FF69E4-6D6A-00AB-2B1C-061911605946",
+    "solution_name": "Multiplayer",
+    "startup_project": "",
+    "version": "2.0"
+}
