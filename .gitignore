@@ -30,6 +30,5 @@ ide
 *.lib
 
 # Executables
-*.exe
 *.out
 *.app
