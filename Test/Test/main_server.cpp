@@ -3,15 +3,17 @@
 
 int main()
 {
+	WSADATA data;
+	WSAStartup(MAKEWORD(2, 2), &data);
+
 	NetWork::Manager manager;
 
 	sockaddr_in localAddr;
 	localAddr.sin_addr.s_addr = ADDR_ANY;
 	localAddr.sin_family = AF_INET;
 	localAddr.sin_port = htons(1888);
-	NetWork::Address addr(localAddr);
 
-	manager.Bind(addr);
+	manager.Bind(localAddr);
 
 	while (true)
 	{

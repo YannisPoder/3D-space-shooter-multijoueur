@@ -18,17 +18,13 @@ int main()
 		return false;
 	sendAddr.sin_family = AF_INET;
 	sendAddr.sin_port = htons(1888);
-	NetWork::Address addr(sendAddr);
 
-	while (true)
-	{
-		NetWork::Package package;
-		std::string buffer = "Message test.";
-		package.writeBody(buffer);
-		package.writeHeader(1, NetWork::Package::FLAGS::QUESTION);
-		if (manager.SendPackage(package, addr) == false)
-			return false;
-	}
+	NetWork::Package package;
+	std::string buffer = "Message test.";
+	package.writeBody(buffer);
+	package.writeHeader(1, NetWork::Package::FLAGS::QUESTION);
+	if (manager.SendPackage(package, sendAddr) == false)
+		return false;
 
 	WSACleanup();
 
