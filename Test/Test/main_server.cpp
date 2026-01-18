@@ -18,6 +18,14 @@ int main()
 	while (true)
 	{
 		manager.Update();
+		std::pair<sockaddr_in, NetWork::Package> pair;
+		while (manager.Pull(pair))
+		{
+			char truc[15];
+			memcpy(truc, pair.second.data(), 14);
+			truc[14] = '\0';
+			std::cout << truc;
+		}
 		Sleep(100);
 	}
 

@@ -20,8 +20,8 @@ int main()
 	sendAddr.sin_port = htons(1888);
 
 	NetWork::Package package;
-	std::string buffer = "Message test.";
-	package.writeBody(buffer);
+	char buffer[14] = "Message test.";
+	package.writeBody(buffer, 14);
 	package.writeHeader(1, NetWork::Package::FLAGS::QUESTION);
 	if (manager.SendPackage(package, sendAddr) == false)
 		return false;

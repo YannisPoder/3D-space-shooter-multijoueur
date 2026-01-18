@@ -260,7 +260,7 @@ namespace NetWork
 		{
 			Package package;
 			memcpy(&package._header, data, sizeof(PackageHeader));
-			package.writeBody(data + sizeof(PackageHeader), 1024);
+			package.writeBody(*(data + sizeof(PackageHeader)), package._header.bodySize);
 			return package;
 		}
 
@@ -390,11 +390,14 @@ namespace NetWork
 			}
 		}
 
-		std::pair<sockaddr_in, Package> Pull()
+		bool Pull(std::pair<sockaddr_in, Package>& out)
 		{
-			std::pair<sockaddr_in, Package> package = receivedPackageQueue.front();
+			if (receivedPackageQueue.empty())
+				return false;
+
+			out = receivedPackageQueue.front();
 			receivedPackageQueue.pop();
-			return package;
+			return true;
 		}
 
 		~Manager()
