@@ -19,12 +19,15 @@ int main()
 	sendAddr.sin_family = AF_INET;
 	sendAddr.sin_port = htons(1888);
 
-	NetWork::Package package;
-	char buffer[14] = "Message test.";
-	package.writeBody(buffer, 14);
-	package.writeHeader(1, NetWork::Package::FLAGS::QUESTION);
-	if (manager.SendPackage(package, sendAddr) == false)
-		return false;
+	while(true)
+	{
+		manager.Update();
+		NetWork::Package package;
+		char buffer[15] = "Message test.";
+		package.writeBody(buffer, 15);
+		package.writeHeader(NetWork::Package::FLAGS::QUESTION);
+		manager.SendPackage(package, sendAddr);
+	}
 
 	WSACleanup();
 
