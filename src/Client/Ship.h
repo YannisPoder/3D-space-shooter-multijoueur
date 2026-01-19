@@ -17,5 +17,7 @@ public:
 	void Backward(float deltaTime);
 	void AnchorCamera();
 	void AddYPR(float yaw, float pitch = 0.0f, float roll = 0.0f);
+
 	XMFLOAT3 GetPosition() const { return m_entity->transform.pos; }
+	cpu_entity* GetEntity() const { return m_entity; }
 };

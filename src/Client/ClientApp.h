@@ -1,6 +1,6 @@
 #pragma once
 
-namespace NetWork { class Manager; }
+namespace Network { class Manager; }
 class PlayerManager;
 
 class App
@@ -15,6 +15,8 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 	void SendPositionUpdate();
+	void SendKeyStateUpdate(int dir);
+	void SendMouseUpdate();
 	void SpawnMissileWithMouse();
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);
@@ -22,9 +24,9 @@ public:
 private:
 	inline static App* s_pApp = nullptr;
 
-	NetWork::Manager* m_networkManager = nullptr;
-	sockaddr_in m_serverAddr = {};
-	WSADATA m_wsaData = {};
+	Network::Manager* m_networkManager;
+	sockaddr_in m_serverAddr;
+	WSADATA m_wsaData;
 	bool m_isConnected = false;
 
 	PlayerManager m_playerManager;

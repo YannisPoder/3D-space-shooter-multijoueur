@@ -31,7 +31,7 @@ uint32_t crc32(const char* data, size_t length)
 	return crc ^ 0xFFFFFFFF;
 }
 
-namespace NetWork
+namespace Network
 {
 	struct Address
 	{
@@ -318,7 +318,7 @@ namespace NetWork
 				newPtr->receiveQueue.push(std::pair<sockaddr_in, char*>(recvAddr, receive));
 				LeaveCriticalSection(newPtr->cs);
 
-				receive = new char[1024];
+				receive = new char[1024 + sizeof(Package::PackageHeader)];
 			}
 		}
 		return 0;

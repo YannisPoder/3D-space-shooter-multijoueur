@@ -24,22 +24,52 @@ void App::OnStart()
 	playerShip = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
 
 	WSAStartup(MAKEWORD(2, 2), &m_wsaData);
-	m_networkManager = new NetWork::Manager();
+	m_networkManager = new Network::Manager();
 
-	m_serverAddr = {};
-	inet_pton(AF_INET, "127.0.0.1", &m_serverAddr.sin_addr);
+	if (inet_pton(AF_INET, "127.0.0.1", &m_serverAddr.sin_addr) <= 0)
+	{
+		m_isConnected = false;
+		return;
+	}		
 	m_serverAddr.sin_family = AF_INET;
 	m_serverAddr.sin_port = htons(1888);
 	m_isConnected = true;
+	playerShip->AnchorCamera();
 }
 
 void App::SendPositionUpdate()
 {
 	if (!m_isConnected) return;
-	NetWork::Package packet;
+	Network::Package packet;
 	packet.writeBody(playerShip->GetPosition());
-	packet.writeHeader(m_playerManager.GetLocalPlayerId(), NetWork::Package::FLAGS::UNSAFE);
-	m_networkManager->SendPackage(packet, m_serverAddr);
+	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
+		m_isConnected = false;
+}
+
+void App::SendKeyStateUpdate(int dir)
+{
+	if (!m_isConnected) return;
+	Network::Package packet;
+	packet.writeBody(dir);
+	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
+		m_isConnected = false;
+}
+
+void App::SendMouseUpdate()
+{
+	if (!m_isConnected) return;
+	XMFLOAT2 mousePos;
+	cpuEngine.GetCursor(mousePos);
+	if (mousePos.x != pt.x || mousePos.y != pt.y) {
+		XMFLOAT2 delta = { (mousePos.x - pt.x) * 0.001f , (mousePos.y - pt.y) * 0.001f };
+		Network::Package packet;
+		packet.writeBody(delta);
+		packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
+		if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
+			m_isConnected = false;
+	}
 }
 
 void App::SpawnMissileWithMouse()
@@ -64,10 +94,7 @@ void App::OnUpdate()
 	float dt = cpuTime.delta;
 	if (m_networkManager) m_networkManager->Update();
 
-	XMFLOAT2 pt_new;
-	cpuEngine.GetCursor(pt_new);
-	if (pt_new.x != pt.x || pt_new.y != pt.y)
-		playerShip->AddYPR((pt_new.x - pt.x) * 0.001f, (pt_new.y - pt.y) * 0.001f);
+	SendMouseUpdate();
 
 	for (auto* pMissile : m_missiles)
 	{
@@ -75,18 +102,37 @@ void App::OnUpdate()
 		if (pMissile->lifetime > 10.0f) cpuEngine.Release(pMissile);
 	}
 
-	if (cpuInput.IsKey(VK_UP)) { playerShip->Forward(dt); SendPositionUpdate(); }
-	if (cpuInput.IsKey(VK_DOWN)) { playerShip->Backward(dt); SendPositionUpdate(); }
+	if (cpuInput.IsKey(VK_UP)) SendKeyStateUpdate(1);
+	if (cpuInput.IsKey(VK_DOWN)) SendKeyStateUpdate(-1);
 	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) SpawnMissileWithMouse();
 
 	for (auto it = m_missiles.begin(); it != m_missiles.end(); )
 		(*it)->dead ? it = m_missiles.erase(it) : ++it;
-
-	playerShip->AnchorCamera();
+	
 	if (cpuInput.IsKeyDown(VK_ESCAPE)) cpuEngine.Quit();
 
 	SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
 	cpuEngine.GetCursor(pt);
+
+	std::pair<sockaddr_in, Network::Package> received;
+	while (m_networkManager->Pull(received))
+	{
+		if (received.second.header().clientID == m_playerManager.GetLocalPlayerId())
+		{
+			if (received.second.size() == sizeof(XMFLOAT3))
+			{
+				XMFLOAT3 newPos = *(XMFLOAT3*)received.second.data();
+				playerShip->GetEntity()->transform.pos = newPos;
+			}
+
+			if (received.second.size() == sizeof(cpu_transform))
+			{
+				cpu_transform newTransform = *(cpu_transform*)received.second.data();
+				playerShip->GetEntity()->transform = newTransform;
+			}
+		}
+		playerShip->AnchorCamera();
+	}
 }
 
 void App::OnExit()
@@ -101,6 +147,9 @@ void App::OnRender(int pass)
 	{
 		std::string info = CPU_STR(cpuTime.fps) + " fps | " + CPU_STR(m_missiles.size()) + " missiles ";
 		info += m_isConnected ? "[ONLINE]" : "[OFFLINE]";
+		info += "\n" "Position: (" + CPU_STR(playerShip->GetPosition().x) + ", " +
+			CPU_STR(playerShip->GetPosition().y) + ", " +
+			CPU_STR(playerShip->GetPosition().z) + ")";
 		cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
 	}
 }
