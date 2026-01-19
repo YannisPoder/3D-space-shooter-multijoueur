@@ -61,7 +61,7 @@ int main()
 	}
 
 	sockaddr_in sendAddr;
-	if (inet_pton(AF_INET, "10.10.137.11", &sendAddr.sin_addr) <= 0)
+	if (inet_pton(AF_INET, "127.0.0.1", &sendAddr.sin_addr) <= 0)
 		return false;
 	sendAddr.sin_family = AF_INET;
 	sendAddr.sin_port = htons(1888);
