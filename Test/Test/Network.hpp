@@ -82,6 +82,16 @@ namespace NetWork
 			_size = 0;
 		}
 
+		ByteArray& operator=(const ByteArray& _other)
+		{
+			_size = _other._size;
+			_capacity = _other._capacity;
+			_data = new char[_capacity];
+			memcpy(_data, _other.data(), _size);
+			_overCapacity = _other._overCapacity;
+			return *this;
+		}
+
 		template<typename T>
 		bool writeBack(T& value, u_int size = sizeof(T))
 		{
@@ -95,7 +105,7 @@ namespace NetWork
 				char* newData = new char[_capacity];
 				memcpy(newData, _data, _size);
 				if (_data != nullptr)
-					free(_data);
+					delete _data;
 				_data = newData;
 			}
 
@@ -127,7 +137,7 @@ namespace NetWork
 			memcpy(newData, &value, size);
 			memcpy(newData + size, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 
 			_data = newData;
 			_size = newSize;
@@ -149,7 +159,7 @@ namespace NetWork
 			char* newData = new char[_size];
 			memcpy(newData, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 			_data = newData;
 		}
 
@@ -160,7 +170,7 @@ namespace NetWork
 
 			memcpy(newData, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 			_data = newData;
 		}
 
@@ -177,6 +187,12 @@ namespace NetWork
 		char* data() const
 		{
 			return _data;
+		}
+
+		~ByteArray()
+		{
+			if (_data != nullptr)
+				delete _data;
 		}
 
 	private:
@@ -371,22 +387,29 @@ namespace NetWork
 				Package package = Package::Parse(pair.second);
 
 				if (package.header().magicNumber != MAGIC_NUMBER)
+				{
+					delete pair.second;
 					continue;
+				}
 
 				if (package.header().checksum != crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize))
+				{
+					delete pair.second;
 					continue;
+				}
 
 				if ((package.header().flags & (byte)Package::FLAGS::SAFE) != 0)
 				{
-					//Send response
-
 					if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
 					{
 						//Send response
 					}
+
+					//Send response
 				}
 
-				receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package ));
+				delete pair.second;
+				receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package));
 			}
 		}
 

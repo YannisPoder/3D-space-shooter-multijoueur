@@ -7,14 +7,14 @@
 
 #define MAGIC_NUMBER 0xABC
 
-uint32_t crc32(const char* data, size_t length) 
+uint32_t crc32(const char* data, size_t length)
 {
 	static uint32_t table[256];
 	static bool initialized = false;
 
-	if (!initialized) 
+	if (!initialized)
 	{
-		for (uint32_t i = 0; i < 256; i++) 
+		for (uint32_t i = 0; i < 256; i++)
 		{
 			uint32_t crc = i;
 			for (int j = 0; j < 8; j++)
@@ -82,6 +82,16 @@ namespace NetWork
 			_size = 0;
 		}
 
+		ByteArray& operator=(const ByteArray& _other)
+		{
+			_size = _other._size;
+			_capacity = _other._capacity;
+			_data = new char[_capacity];
+			memcpy(_data, _other.data(), _size);
+			_overCapacity = _other._overCapacity;
+			return *this;
+		}
+
 		template<typename T>
 		bool writeBack(T& value, u_int size = sizeof(T))
 		{
@@ -95,13 +105,20 @@ namespace NetWork
 				char* newData = new char[_capacity];
 				memcpy(newData, _data, _size);
 				if (_data != nullptr)
-					free(_data);
+					delete _data;
 				_data = newData;
 			}
 
 			memcpy(_data + _size, &value, size);
 			_size = newSize;
 			return true;
+		}
+
+
+		template<typename T>
+		bool writeBack(T&& value, u_int size = sizeof(T))
+		{
+			return writeBack(value, size);
 		}
 
 		template<typename T>
@@ -120,11 +137,17 @@ namespace NetWork
 			memcpy(newData, &value, size);
 			memcpy(newData + size, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 
 			_data = newData;
 			_size = newSize;
 			return true;
+		}
+
+		template<typename T>
+		bool writeFront(T&& value, u_int size = sizeof(T))
+		{
+			return writeFront(value, size);
 		}
 
 		void shrinkToFit()
@@ -136,7 +159,7 @@ namespace NetWork
 			char* newData = new char[_size];
 			memcpy(newData, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 			_data = newData;
 		}
 
@@ -147,7 +170,7 @@ namespace NetWork
 
 			memcpy(newData, _data, _size);
 			if (_data != nullptr)
-				free(_data);
+				delete _data;
 			_data = newData;
 		}
 
@@ -164,6 +187,12 @@ namespace NetWork
 		char* data() const
 		{
 			return _data;
+		}
+
+		~ByteArray()
+		{
+			if (_data != nullptr)
+				delete _data;
 		}
 
 	private:
@@ -220,6 +249,12 @@ namespace NetWork
 			_data.writeBack(value, size);
 		}
 
+		template<typename T>
+		void writeBody(T&& value, u_int size = sizeof(T))
+		{
+			writeBody(value, size);
+		}
+
 		u_int size() { return _data.size(); }
 
 		char* data() { return _data.data(); }
@@ -241,7 +276,8 @@ namespace NetWork
 		{
 			Package package;
 			memcpy(&package._header, data, sizeof(PackageHeader));
-			memcpy(&package._data, data + sizeof(PackageHeader), 1024);
+			package.writeBody(*(data + sizeof(PackageHeader)), package._header.bodySize);
+			return package;
 		}
 
 	private:
@@ -262,6 +298,32 @@ namespace NetWork
 		}
 	};
 
+
+	DWORD WINAPI Receive(LPVOID ptr)
+	{
+		if (ptr == nullptr)
+			return 0;
+
+		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
+
+		char* receive = new char[1024 + sizeof(Package::PackageHeader)];
+		while (true)
+		{
+			sockaddr_in recvAddr;
+			int len = sizeof(recvAddr);
+			int size = recvfrom(newPtr->socket, receive, 1024 + sizeof(Package::PackageHeader), 0, (sockaddr*)&recvAddr, &len);
+			if (size > 0)
+			{
+				EnterCriticalSection(newPtr->cs);
+				newPtr->receiveQueue.push(std::pair<sockaddr_in, char*>(recvAddr, receive));
+				LeaveCriticalSection(newPtr->cs);
+
+				receive = new char[1024];
+			}
+		}
+		return 0;
+	}
+
 	class Manager
 	{
 	public:
@@ -273,6 +335,7 @@ namespace NetWork
 
 			InitializeCriticalSection(&cs);
 			receiveQueue.cs = &cs;
+			receiveQueue.socket = s;
 
 			hwnd = CreateThread
 			(nullptr,
@@ -289,19 +352,20 @@ namespace NetWork
 			ResumeThread(hwnd);
 		}
 
-		void Bind(Address& addr)
+		void Bind(sockaddr_in& addr)
 		{
 			if (bind(s, (sockaddr*)&addr, sizeof(addr)) != 0)
 				throw "Error while binding socket.";
 		}
 
-		void SendPackage(Package& package, Address& addr)
+		bool SendPackage(Package& package, sockaddr_in& addr)
 		{
 			package.compile();
-			sockaddr_in sockAddr = addr.ToSockAddrIn();
-			int value = sendto(s, package.data(), package.size(), 0, (sockaddr*)&sockAddr, sizeof(sockAddr));
+			int value = sendto(s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
 			if ((package.header().flags & (byte)Package::FLAGS::SAFE) != 0)
 				safePackageVector.insert({ package.header().packageID, package });
+
+			return value == package.size();
 		}
 
 		void Update()
@@ -323,35 +387,52 @@ namespace NetWork
 				Package package = Package::Parse(pair.second);
 
 				if (package.header().magicNumber != MAGIC_NUMBER)
+				{
+					delete pair.second;
 					continue;
+				}
 
 				if (package.header().checksum != crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize))
+				{
+					delete pair.second;
 					continue;
+				}
 
 				if ((package.header().flags & (byte)Package::FLAGS::SAFE) != 0)
 				{
-					//Send response
-
 					if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
 					{
 						//Send response
 					}
+
+					//Send response
 				}
 
-				receivedPackageQueue.push(package);
+				delete pair.second;
+				receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package));
 			}
 		}
 
-		Package Pull()
+		bool Pull(std::pair<sockaddr_in, Package>& out)
 		{
-			Package package = receivedPackageQueue.front();
+			if (receivedPackageQueue.empty())
+				return false;
+
+			out = receivedPackageQueue.front();
 			receivedPackageQueue.pop();
-			return package;
+			return true;
 		}
 
-	private :
+		~Manager()
+		{
+			CloseHandle(hwnd);
+			closesocket(s);
+			WSACleanup();
+		}
+
+	private:
 		std::unordered_map<u_int, Package> safePackageVector;
-		std::queue<Package> receivedPackageQueue;
+		std::queue<std::pair<sockaddr_in, Package>> receivedPackageQueue;
 
 		HANDLE hwnd = INVALID_HANDLE_VALUE;
 		ReceiveQueue receiveQueue;
@@ -367,27 +448,5 @@ namespace NetWork
 	bool operator==(const sockaddr_in& a, const sockaddr_in& b)
 	{
 		return a.sin_addr.s_addr == b.sin_addr.s_addr;
-	}
-
-	DWORD WINAPI Receive(LPVOID ptr)
-	{
-		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
-
-		char* receive = new char[1024 + sizeof(Package::PackageHeader)];
-		while (true)
-		{
-			sockaddr_in recvAddr;
-			int len = sizeof(recvAddr);
-			int size = recvfrom(newPtr->socket, receive, 1024 + sizeof(Package::PackageHeader), 0, (sockaddr*)&recvAddr, &len);
-			if (size > 0)
-			{
-				EnterCriticalSection(newPtr->cs);
-				newPtr->receiveQueue.push(std::pair<sockaddr_in, char*>(recvAddr, receive));
-				LeaveCriticalSection(newPtr->cs);
-
-				receive = new char[1024];
-			}
-		}
-		return 0;
 	}
 };
