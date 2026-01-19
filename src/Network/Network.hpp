@@ -3,20 +3,23 @@
 #include <ws2tcpip.h>
 #include <queue>
 #include <unordered_map>
+#include <chrono>
 #pragma comment(lib, "Ws2_32.lib")
 
 #define MAGIC_NUMBER 0xABC
+#define MAX_SAFE_PACKAGE_SENDING 3
+#define TIME_BETWEEN_SAFE_PACKAGE_SENDING 3.0f
 
-uint32_t crc32(const char* data, size_t length)
+u_int crc32(const char* data, size_t length)
 {
-	static uint32_t table[256];
+	static u_int table[256];
 	static bool initialized = false;
 
 	if (!initialized)
 	{
-		for (uint32_t i = 0; i < 256; i++)
+		for (u_int i = 0; i < 256; i++)
 		{
-			uint32_t crc = i;
+			u_int crc = i;
 			for (int j = 0; j < 8; j++)
 				crc = (crc >> 1) ^ (0xEDB88320 & (-(int)(crc & 1)));
 			table[i] = crc;
@@ -24,7 +27,7 @@ uint32_t crc32(const char* data, size_t length)
 		initialized = true;
 	}
 
-	uint32_t crc = 0xFFFFFFFF;
+	u_int crc = 0xFFFFFFFF;
 	for (size_t i = 0; i < length; i++)
 		crc = (crc >> 8) ^ table[(crc ^ (uint8_t)data[i]) & 0xFF];
 
@@ -207,10 +210,9 @@ namespace NetWork
 	public:
 		enum FLAGS : byte
 		{
-			SAFE = 0b00000001,
-			UNSAFE = 0b00000010,
-			QUESTION = 0b00000100,
-			RESPONSE = 0b00001000
+			UNSAFE = 0b00000001,
+			QUESTION = 0b00000010,
+			RESPONSE = 0b00000100
 		};
 
 		struct PackageHeader
@@ -237,9 +239,8 @@ namespace NetWork
 			_header = package._header;
 		}
 
-		void writeHeader(u_int clientID, byte flags)
+		void writeHeader(byte flags)
 		{
-			_header.clientID = clientID;
 			_header.flags = flags;
 		}
 
@@ -255,14 +256,15 @@ namespace NetWork
 			writeBody(value, size);
 		}
 
-		u_int size() { return _data.size(); }
+		u_int size() const { return _data.size(); }
 
 		char* data() { return _data.data(); }
 
-		PackageHeader header() { return _header; }
+		PackageHeader header() const { return _header; }
 
-		void compile()
+		void compile(u_int ID)
 		{
+			_header.clientID = ID;
 			_header.bodySize = _data.size();
 			_data.reserve(1024 + sizeof(PackageHeader));
 			char* data[16];
@@ -318,10 +320,10 @@ namespace NetWork
 				newPtr->receiveQueue.push(std::pair<sockaddr_in, char*>(recvAddr, receive));
 				LeaveCriticalSection(newPtr->cs);
 
-				receive = new char[1024];
+				receive = new char[1024 + sizeof(Package::PackageHeader)];
 			}
 		}
-		return 0;
+		return 1;
 	}
 
 	class Manager
@@ -329,9 +331,12 @@ namespace NetWork
 	public:
 		Manager()
 		{
+			if (created)
+				throw std::logic_error("Manager already created");
+
 			s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 			if (s == INVALID_SOCKET)
-				throw "Error while creating socket.";
+				throw std::runtime_error("Failed to create socket");
 
 			InitializeCriticalSection(&cs);
 			receiveQueue.cs = &cs;
@@ -347,29 +352,35 @@ namespace NetWork
 			);
 
 			if (hwnd == NULL)
-				throw "Error while creating listening thread.";
+				throw std::runtime_error("Failed to create listening thread");
 
 			ResumeThread(hwnd);
+			created = true;
+
+			id = 0; //TODO UUID generation
+
+			time = std::chrono::high_resolution_clock::now();
 		}
 
 		void Bind(sockaddr_in& addr)
 		{
 			if (bind(s, (sockaddr*)&addr, sizeof(addr)) != 0)
-				throw "Error while binding socket.";
+				throw std::runtime_error("Failed to bind socket");
 		}
 
 		bool SendPackage(Package& package, sockaddr_in& addr)
 		{
-			package.compile();
+			package.compile(id);
 			int value = sendto(s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
-			if ((package.header().flags & (byte)Package::FLAGS::SAFE) != 0)
-				safePackageVector.insert({ package.header().packageID, package });
+			if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+				safePackageMap.insert({ package.header().packageID, {addr, package, 0.f, 0} });
 
 			return value == package.size();
 		}
 
 		void Update()
 		{
+			//Fetch new received package
 			std::queue<std::pair<sockaddr_in, char*>> newQueue;
 			EnterCriticalSection(&cs);
 			if (receiveQueue.receiveQueue.empty() == false)
@@ -392,25 +403,36 @@ namespace NetWork
 					continue;
 				}
 
-				if (package.header().checksum != crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize))
+				u_int crc = crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize);
+				if (package.header().checksum != crc)
 				{
 					delete pair.second;
 					continue;
 				}
 
-				if ((package.header().flags & (byte)Package::FLAGS::SAFE) != 0)
-				{
-					if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
-					{
-						//Send response
-					}
-
-					//Send response
-				}
-
 				delete pair.second;
-				receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package));
+
+				if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+				{
+					Package responsePackage;
+					responsePackage.writeHeader(Package::FLAGS::RESPONSE);
+					responsePackage.writeBody(package.header().packageID);
+					SendPackage(responsePackage, pair.first);
+				}
+				else if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
+				{
+					u_int id;
+					memcpy(&id, package.data(), sizeof(u_int));
+					if (safePackageMap.contains(id) == false)
+						continue;
+					safePackageMap.erase(id);
+				}
+				else
+					receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package));
 			}
+
+			//Resend safe packages
+			ActualizeSafePackages(DeltaTime());
 		}
 
 		bool Pull(std::pair<sockaddr_in, Package>& out)
@@ -431,13 +453,62 @@ namespace NetWork
 		}
 
 	private:
-		std::unordered_map<u_int, Package> safePackageVector;
+		struct SafePackage
+		{
+			sockaddr_in addr;
+			Package package;
+			float time = 0;
+			u_int nbrOfSend = 0;
+		};
+
+		void ActualizeSafePackages(float dt)
+		{
+			std::vector<u_int> toDelete;
+			for (auto& [id, package] : safePackageMap)
+			{
+				package.time += dt;
+				if (package.time > TIME_BETWEEN_SAFE_PACKAGE_SENDING)
+				{
+					if (package.nbrOfSend > MAX_SAFE_PACKAGE_SENDING)
+						toDelete.push_back(id);
+					else
+						sendto(s, package.package.data(), package.package.size(), 0, (sockaddr*)&package.addr, sizeof(package.addr));
+
+					package.time = 0.f;
+					package.nbrOfSend++;
+				}
+			}
+
+			// Delete too old package
+			for (u_int id : toDelete)
+				safePackageMap.erase(id);
+		}
+
+		float DeltaTime()
+		{
+			std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
+			std::chrono::duration<float> delta = currentTime - time;
+			time = currentTime;
+			return delta.count();
+		}
+
+		//Package management
+		std::unordered_map<u_int, SafePackage> safePackageMap;
 		std::queue<std::pair<sockaddr_in, Package>> receivedPackageQueue;
 
 		HANDLE hwnd = INVALID_HANDLE_VALUE;
 		ReceiveQueue receiveQueue;
 		CRITICAL_SECTION cs;
 		SOCKET s = INVALID_SOCKET;
+
+		//Client information
+		u_int id = 0;
+
+		//Deltatime
+		std::chrono::time_point<std::chrono::steady_clock> time;
+
+		//Assuring there only one manager per .exe
+		static inline bool created = false;
 	};
 
 	bool operator==(const Address& a, const Address& b)
@@ -450,3 +521,7 @@ namespace NetWork
 		return a.sin_addr.s_addr == b.sin_addr.s_addr;
 	}
 };
+
+#undef MAGIC_NUMBER
+#undef MAX_SAFE_PACKAGE_SENDING
+#undef TIME_BETWEEN_SAFE_PACKAGE_SENDING
