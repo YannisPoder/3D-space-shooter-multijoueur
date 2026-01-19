@@ -4,5 +4,6 @@
 
 #include "Ship.h"
 #include "PlayerManager.h"
+#include <vector>
 
 #include "ClientApp.h"

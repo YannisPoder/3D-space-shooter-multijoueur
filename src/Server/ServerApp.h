@@ -1,7 +1,6 @@
 #pragma once
+#include "pch.h"
 #include <map>
-
-namespace NetWork { class Manager; }
 
 struct PlayerData
 {
@@ -25,7 +24,7 @@ public:
 
 private:
 	inline static App* s_pApp = nullptr;
-	NetWork::Manager* m_networkManager = nullptr;
+	NetWork::Manager m_networkManager;
 	std::map<uint32_t, PlayerData> m_players;
 	cpu_font m_font;
 	WSADATA m_wsaData = {};

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "../Network/Network.hpp"
+#include "../Network/network.hpp"
 
 App::App()
 {
@@ -10,29 +10,27 @@ App::App()
 	CPU_CALLBACK_RENDER(OnRender);
 }
 
-App::~App() { delete m_networkManager; }
+App::~App() {}
 
 void App::OnStart()
 {
 	m_font.Create(12);
 	WSAStartup(MAKEWORD(2, 2), &m_wsaData);
 
-	m_networkManager = new NetWork::Manager();
-
 	sockaddr_in localAddr = {};
 	localAddr.sin_addr.s_addr = ADDR_ANY;
 	localAddr.sin_family = AF_INET;
 	localAddr.sin_port = htons(1888);
 
-	m_networkManager->Bind(localAddr);
+	m_networkManager.Bind(localAddr);
 }
 
 void App::OnUpdate()
 {
-	m_networkManager->Update();
+	m_networkManager.Update();
 
 	std::pair<sockaddr_in, NetWork::Package> received;
-	while (m_networkManager->Pull(received))
+	while (m_networkManager.Pull(received))
 	{
 		uint32_t playerId = received.second.header().clientID;
 		memcpy(&m_players[playerId].position, received.second.data(), sizeof(XMFLOAT3));

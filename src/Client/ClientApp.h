@@ -1,8 +1,6 @@
 #pragma once
-#include <vector>
 
 namespace NetWork { class Manager; }
-class Player;
 class PlayerManager;
 
 class App
@@ -30,7 +28,7 @@ private:
 	bool m_isConnected = false;
 
 	PlayerManager m_playerManager;
-	Player* playerShip = nullptr;
+	Ship* playerShip = nullptr;
 
 	std::vector<cpu_entity*> m_missiles;
 	cpu_mesh m_meshMissile;
