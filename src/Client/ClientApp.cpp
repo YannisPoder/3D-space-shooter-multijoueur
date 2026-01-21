@@ -34,7 +34,7 @@ void App::OnStart()
 	WSAStartup(MAKEWORD(2, 2), &m_wsaData);
 	m_networkManager = new Network::Manager();
 
-	if (inet_pton(AF_INET, "127.0.0.1", &m_serverAddr.sin_addr) <= 0)
+	if (inet_pton(AF_INET, "10.10.137.20", &m_serverAddr.sin_addr) <= 0)
 	{
 		m_isConnected = false;
 		return;
