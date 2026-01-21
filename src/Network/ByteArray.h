@@ -11,78 +11,76 @@ namespace Network
 
 		ByteArray(const ByteArray& _other);
 
-		ByteArray(u_int capacity, bool overCapacity = false);
+		ByteArray(u_int _capacity, bool _overCapacity = false);
 
 		ByteArray& operator=(const ByteArray& _other);
 
 		template<typename T>
 		bool writeBack(T& value, u_int size = sizeof(T))
 		{
-			int newSize = _size + size;
-			if (newSize > _capacity)
+			u_int newSize = m_size + size;
+			if (newSize > m_capacity)
 			{
-				if (_overCapacity == false)
+				if (m_overCapacity == false)
 					return false;
 
-				_capacity = newSize;
-				char* newData = new char[_capacity];
-				memcpy(newData, _data, _size);
-				if (_data != nullptr)
-					delete _data;
-				_data = newData;
+				m_capacity = newSize;
+				char* newData = new char[m_capacity];
+				memcpy(newData, m_data, m_size);
+				delete m_data;
+				m_data = newData;
 			}
 
-			memcpy(_data + _size, &value, size);
-			_size = newSize;
+			memcpy(m_data + m_size, &value, size);
+			m_size = newSize;
 			return true;
 		}
 
 		template<typename T>
-		bool writeBack(T&& value, u_int size = sizeof(T)) { return writeBack(value, size); }
+		bool writeBack(T&& value, u_int size = sizeof(T)) { return writeBack(std::forward<T&>(value), size); }
 
 		template<typename T>
 		bool writeFront(T& value, u_int size = sizeof(T))
 		{
-			int newSize = _size + size;
-			if (newSize > _capacity)
+			u_int newSize = m_size + size;
+			if (newSize > m_capacity)
 			{
-				if (_overCapacity == false)
+				if (m_overCapacity == false)
 					return false;
 
-				_capacity = newSize;
+				m_capacity = newSize;
 			}
 
-			char* newData = new char[_capacity];
+			char* newData = new char[m_capacity];
 			memcpy(newData, &value, size);
-			memcpy(newData + size, _data, _size);
-			if (_data != nullptr)
-				delete _data;
+			memcpy(newData + size, m_data, m_size);
+			delete m_data;
 
-			_data = newData;
-			_size = newSize;
+			m_data = newData;
+			m_size = newSize;
 			return true;
 		}
 
 		template<typename T>
-		bool writeFront(T&& value, u_int size = sizeof(T)) { return writeFront(value, size); }
+		bool writeFront(T&& value, u_int size = sizeof(T)) { return writeFront(std::forward<T&>(value), size); }
 
 		void shrinkToFit();
 
-		void reserve(u_int capacity);
+		void reserve(u_int _capacity);
 
-		u_int size() const { return _size; }
+		u_int size() const { return m_size; }
 
-		u_int capacity() const { return _capacity; }
+		u_int capacity() const { return m_capacity; }
 
-		char* data() const { return _data; }
+		char* data() const { return m_data; }
 
 		~ByteArray();
 
 	private:
-		char* _data;
-		u_int _size;
-		u_int _capacity;
-		bool _overCapacity;
+		char* m_data;
+		u_int m_size;
+		u_int m_capacity;
+		bool m_overCapacity;
 	};
 
 }

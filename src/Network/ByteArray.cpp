@@ -5,68 +5,65 @@ namespace Network
 
 	ByteArray::ByteArray()
 	{
-		_data = nullptr;
-		_capacity = 0;
-		_size = 0;
-		_overCapacity = false;
+		m_data = nullptr;
+		m_capacity = 0;
+		m_size = 0;
+		m_overCapacity = false;
 	}
 
-	ByteArray::ByteArray(u_int capacity, bool overCapacity)
+	ByteArray::ByteArray(u_int _capacity, bool _overCapacity)
 	{
-		_data = new char[capacity];
-		_capacity = capacity;
-		_overCapacity = overCapacity;
-		_size = 0;
+		m_data = new char[_capacity];
+		m_capacity = _capacity;
+		m_overCapacity = _overCapacity;
+		m_size = 0;
 	}
 
 	ByteArray::ByteArray(const ByteArray& _other)
 	{
-		_size = _other._size;
-		_capacity = _other._capacity;
-		_data = new char[_capacity];
-		memcpy(_data, _other.data(), _size);
-		_overCapacity = _other._overCapacity;
+		m_size = _other.m_size;
+		m_capacity = _other.m_capacity;
+		m_data = new char[m_capacity];
+		memcpy(m_data, _other.data(), m_size);
+		m_overCapacity = _other.m_overCapacity;
 	}
 
 	ByteArray& ByteArray::operator=(const ByteArray& _other)
 	{
-		_size = _other._size;
-		_capacity = _other._capacity;
-		_data = new char[_capacity];
-		memcpy(_data, _other.data(), _size);
-		_overCapacity = _other._overCapacity;
+		m_size = _other.m_size;
+		m_capacity = _other.m_capacity;
+		m_data = new char[m_capacity];
+		memcpy(m_data, _other.data(), m_size);
+		m_overCapacity = _other.m_overCapacity;
 
 		return *this;
 	}
 
 	void ByteArray::shrinkToFit()
 	{
-		if (_capacity == _size)
+		if (m_capacity == m_size)
 			return;
 
-		_capacity = _size;
-		char* newData = new char[_size];
-		memcpy(newData, _data, _size);
-		if (_data != nullptr)
-			delete _data;
-		_data = newData;
+		m_capacity = m_size;
+		char* newData = new char[m_size];
+		memcpy(newData, m_data, m_size);
+		delete m_data;
+		m_data = newData;
 	}
 
-	void ByteArray::reserve(u_int capacity)
+	void ByteArray::reserve(u_int _capacity)
 	{
-		_capacity = capacity;
-		char* newData = new char[_capacity];
+		m_capacity = _capacity;
+		char* newData = new char[m_capacity];
 
-		memcpy(newData, _data, _size);
-		if (_data != nullptr)
-			delete _data;
-		_data = newData;
+		memcpy(newData, m_data, m_size);
+		delete m_data;
+		m_data = newData;
 	}
 
 	ByteArray::~ByteArray()
 	{
-		if (_data != nullptr)
-			delete _data;
+		delete m_data;
 	}
 
 }

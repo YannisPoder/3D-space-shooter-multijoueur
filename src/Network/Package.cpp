@@ -5,37 +5,37 @@ namespace Network
 
 	Package::Package()
 	{
-		_data = ByteArray(1024);
+		m_data = ByteArray(1024);
 	}
 
-	Package::Package(const Package& package)
+	Package::Package(const Package& _package)
 	{
-		_data = package._data;
-		_header = package._header;
+		m_data = _package.m_data;
+		m_header = _package.m_header;
 	}
 
-	void Package::writeHeader(byte flags)
+	void Package::writeHeader(byte _flags)
 	{
-		_header.flags = flags;
+		m_header.flags = _flags;
 	}
 
-	void Package::compile(u_int ID)
+	void Package::compile(u_int _id)
 	{
-		_header.clientID = ID;
-		_header.bodySize = _data.size();
-		_data.reserve(1024 + sizeof(PackageHeader));
+		m_header.clientID = _id;
+		m_header.bodySize = m_data.size();
+		m_data.reserve(1024 + sizeof(PackageHeader));
 		char* data[16];
-		memcpy(data, &_header.clientID, 16);
-		_data.writeFront(data, 16);
-		_header.checksum = crc32(_data.data(), _data.size());
-		_data.writeFront(_header, 8);
+		memcpy(data, &m_header.clientID, 16);
+		m_data.writeFront(data, 16);
+		m_header.checksum = crc32(m_data.data(), m_data.size());
+		m_data.writeFront(m_header, 8);
 	}
 
-	Package Package::Parse(char* data)
+	Package Package::Parse(char* _data)
 	{
 		Package package;
-		memcpy(&package._header, data, sizeof(PackageHeader));
-		package.writeBody(*(data + sizeof(PackageHeader)), package._header.bodySize);
+		memcpy(&package.m_header, _data, sizeof(PackageHeader));
+		package.writeBody(*(_data + sizeof(PackageHeader)), package.m_header.bodySize);
 		return package;
 	}
 
