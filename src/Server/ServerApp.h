@@ -1,4 +1,17 @@
 #pragma once
+#include <map>
+
+namespace Network
+{
+	class Manager;
+}
+
+
+struct PlayerData
+{
+	PlayerShip* ship;
+	sockaddr_in addr;
+};
 
 class App
 {
@@ -13,8 +26,20 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
+	bool IsPlayerNear(XMFLOAT3& position, float range);
+	void SpawnPlayer(uint32_t playerId, sockaddr_in& addr);
+
 	static void MyPixelShader(cpu_ps_io& io);
 
 private:
 	inline static App* s_pApp = nullptr;
+	Network::Manager* m_networkManager;
+	sockaddr_in m_localAddr;
+	sockaddr_in m_userAddr;
+	std::map<uint32_t, PlayerData> m_players;
+	std::vector<cpu_transform*> m_missiles;
+	cpu_font m_font;
+	WSADATA m_wsaData = {};
+
+	std::string m_message;
 };
