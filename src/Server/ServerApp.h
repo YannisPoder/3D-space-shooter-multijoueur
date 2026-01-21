@@ -25,6 +25,10 @@ public:
 	void OnUpdate();
 	void OnExit();
 	void OnRender(int pass);
+
+	bool IsPlayerNear(XMFLOAT3& position, float range);
+	void SpawnPlayer(uint32_t playerId, sockaddr_in& addr);
+
 	static void MyPixelShader(cpu_ps_io& io);
 
 private:

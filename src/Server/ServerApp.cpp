@@ -5,7 +5,8 @@ enum PacketId
 {
 	TransformationId = 1,
 	MissileSpawnId = 2,
-	MissileUpdateId = 3
+	MissileUpdateId = 3,
+	SpawnShipId = 4
 };
 
 App::App()
@@ -18,6 +19,37 @@ App::App()
 }
 
 App::~App() {}
+
+bool App::IsPlayerNear(XMFLOAT3& position, float range)
+{
+	for (auto& [id, playerData] : m_players)
+	{
+		XMFLOAT3 playerPos = playerData.ship->GetPosition();
+		float distSq = (playerPos.x - position.x) * (playerPos.x - position.x) +
+			(playerPos.y - position.y) * (playerPos.y - position.y) +
+			(playerPos.z - position.z) * (playerPos.z - position.z);
+		if (distSq <= range * range)
+			return true;
+	}
+	return false;
+}
+
+void App::SpawnPlayer(uint32_t playerId, sockaddr_in& addr)
+{
+	XMFLOAT3 spawnPos = XMFLOAT3(rand() % 50, 0.0f, rand() % 50);
+
+	while (IsPlayerNear(spawnPos, 5.f))
+	{
+		spawnPos.x = rand() % 50;
+		spawnPos.z = rand() % 50;
+	}
+
+	PlayerData data;
+	data.addr = addr;
+	data.ship = new PlayerShip(playerId);
+	data.ship->GetEntity()->transform.pos = spawnPos;
+	m_players[playerId] = data;
+}
 
 void App::OnStart()
 {
@@ -82,25 +114,6 @@ void App::OnUpdate()
 		}		
 	}
 
-	//for (auto* pMissile : m_missiles)
-	//{
-	//	pMissile->Move(10.0f * dt);
-	//	
-	//	//SendBack missile update to all players
-	//	for (auto& [id, playerData] : m_players)
-	//	{
-	//		Network::Package missileUpdate;
-	//		char buffer[sizeof(cpu_transform) + 2];
-	//		buffer[0] = (char)MissileUpdateId;
-	//		buffer[1] = (char)id;
-	//		memcpy(buffer + 1, pMissile, sizeof(cpu_transform) + 1);
-	//		missileUpdate.writeBody(buffer, sizeof(buffer));
-	//		missileUpdate.writeHeader(id, Network::Package::FLAGS::UNSAFE);
-	//		m_localAddr = playerData.addr;
-	//		if (m_networkManager->SendPackage(missileUpdate, m_localAddr) == false)
-	//			m_message += "\nFailed to send missile update to player " + std::to_string(id);
-	//	}
-	//}
 	for (int i = 0; i < m_missiles.size(); ++i)
 	{
 		m_missiles[i]->Move(10.0f * dt);

@@ -8,14 +8,17 @@ class App
 public:
 	App();
 	virtual ~App();
+
 	static App& GetInstance() { return *s_pApp; }
 
 	void OnStart();
 	void OnUpdate();
 	void OnExit();
 	void OnRender(int pass);
+
 	void SendTransformUpdate();
 	void SendSpawnMissile();
+
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);
 
@@ -30,7 +33,7 @@ private:
 	PlayerManager m_playerManager;
 	Ship* playerShip = nullptr;
 
-	std::unordered_map<uint32_t, cpu_entity*> m_missiles;
+	std::map<uint32_t, cpu_entity*> m_missiles;
 	cpu_mesh m_meshMissile;
 	cpu_material m_materialMissile;
 	float m_missileSpeed = 10.0f;

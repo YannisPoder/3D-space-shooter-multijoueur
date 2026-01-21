@@ -5,7 +5,8 @@ enum PacketId
 {
 	TransformationId = 1,
 	MissileSpawnId = 2,
-	MissileUpdateId = 3
+	MissileUpdateId = 3,
+	SpawnShipId = 4
 };
 
 App::App()
