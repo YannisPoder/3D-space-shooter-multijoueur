@@ -26,7 +26,10 @@ namespace Network
 			u_int bodySize = 0;
 
 		private:
+			static PackageHeader parse(char* _data);
+
 			static inline u_int ID = 0;
+			friend class Network::Package;
 		};
 
 		Package();

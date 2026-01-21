@@ -10,69 +10,68 @@ namespace Network
 
 		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
 
-		char* receive = new char[1024 + sizeof(Package::PackageHeader)];
+		char* receive = new char[PACKAGE_SIZE];
 		while (true)
 		{
 			sockaddr_in recvAddr;
 			int len = sizeof(recvAddr);
-			int size = recvfrom(newPtr->socket, receive, 1024 + sizeof(Package::PackageHeader), 0, (sockaddr*)&recvAddr, &len);
+			int size = recvfrom(newPtr->socket, receive, PACKAGE_SIZE, 0, (sockaddr*)&recvAddr, &len);
 			if (size > 0)
 			{
 				EnterCriticalSection(newPtr->cs);
-				newPtr->receiveQueue.push(std::pair<sockaddr_in, char*>(recvAddr, receive));
+				newPtr->receiveQueue.emplace(recvAddr, receive);
 				LeaveCriticalSection(newPtr->cs);
 
-				receive = new char[1024 + sizeof(Package::PackageHeader)];
+				receive = new char[PACKAGE_SIZE];
 			}
 		}
-		return 1;
 	}
 
 	Manager::Manager()
 	{
-		if (created)
+		if (s_created)
 			throw std::logic_error("Manager already created");
 
-		s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-		if (s == INVALID_SOCKET)
+		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+		if (m_s == INVALID_SOCKET)
 			throw std::runtime_error("Failed to create socket");
 
-		InitializeCriticalSection(&cs);
-		receiveQueue.cs = &cs;
-		receiveQueue.socket = s;
+		InitializeCriticalSection(&m_cs);
+		m_receiveQueue.cs = &m_cs;
+		m_receiveQueue.socket = m_s;
 
-		hwnd = CreateThread
+		m_hwnd = CreateThread
 		(nullptr,
 			0,
 			Receive,
-			&receiveQueue,
+			&m_receiveQueue,
 			CREATE_SUSPENDED,
 			nullptr
 		);
 
-		if (hwnd == NULL)
+		if (m_hwnd == NULL)
 			throw std::runtime_error("Failed to create listening thread");
 
-		ResumeThread(hwnd);
-		created = true;
+		ResumeThread(m_hwnd);
+		s_created = true;
 
-		id = 0; //TODO UUID generation
+		m_id = 1;
 
-		time = std::chrono::high_resolution_clock::now();
+		m_time = std::chrono::high_resolution_clock::now();
 	}
 
 	void Manager::Bind(sockaddr_in& addr)
 	{
-		if (bind(s, (sockaddr*)&addr, sizeof(addr)) != 0)
+		if (bind(m_s, (sockaddr*)&addr, sizeof(addr)) != 0)
 			throw std::runtime_error("Failed to bind socket");
 	}
 
 	bool Manager::SendPackage(Package& package, sockaddr_in& addr)
 	{
-		package.compile(id);
-		int value = sendto(s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
+		package.compile(m_id);
+		int value = sendto(m_s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
 		if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
-			safePackageMap.insert({ package.header().packageID, {addr, package, 0.f, 0} });
+			m_safePackageMap.insert({ package.header().packageID, SafePackage(addr, package, 0.f, 0) });
 
 		return value == package.size();
 	}
@@ -81,13 +80,13 @@ namespace Network
 	{
 		//Fetch new received package
 		std::queue<std::pair<sockaddr_in, char*>> newQueue;
-		EnterCriticalSection(&cs);
-		if (receiveQueue.receiveQueue.empty() == false)
+		EnterCriticalSection(&m_cs);
+		if (m_receiveQueue.receiveQueue.empty() == false)
 		{
-			newQueue = receiveQueue.receiveQueue;
-			receiveQueue.receiveQueue = {};
+			newQueue = m_receiveQueue.receiveQueue;
+			m_receiveQueue.receiveQueue = {};
 		}
-		LeaveCriticalSection(&cs);
+		LeaveCriticalSection(&m_cs);
 
 		while (newQueue.empty() == false)
 		{
@@ -102,7 +101,13 @@ namespace Network
 				continue;
 			}
 
-			u_int crc = crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize);
+			if (package.header().bodySize > 1024)
+			{
+					delete pair.second;
+					continue;
+			}
+
+			u_int crc = crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.header().bodySize);
 			if (package.header().checksum != crc)
 			{
 				delete pair.second;
@@ -122,12 +127,12 @@ namespace Network
 			{
 				u_int id;
 				memcpy(&id, package.data(), sizeof(u_int));
-				if (safePackageMap.contains(id) == false)
+				if (m_safePackageMap.contains(id) == false)
 					continue;
-				safePackageMap.erase(id);
+				m_safePackageMap.erase(id);
 			}
 			else
-				receivedPackageQueue.push(std::pair<sockaddr_in, Package>(pair.first, package));
+				m_receivedPackageQueue.emplace(pair.first, package);
 		}
 
 		//Resend safe packages
@@ -136,25 +141,25 @@ namespace Network
 
 	bool Manager::Pull(std::pair<sockaddr_in, Package>& out)
 	{
-		if (receivedPackageQueue.empty())
+		if (m_receivedPackageQueue.empty())
 			return false;
 
-		out = receivedPackageQueue.front();
-		receivedPackageQueue.pop();
+		out = m_receivedPackageQueue.front();
+		m_receivedPackageQueue.pop();
 		return true;
 	}
 
 	Manager::~Manager()
 	{
-		CloseHandle(hwnd);
-		closesocket(s);
+		CloseHandle(m_hwnd);
+		closesocket(m_s);
 		WSACleanup();
 	}
 
 	void Manager::ActualizeSafePackages(float dt)
 	{
 		std::vector<u_int> toDelete;
-		for (auto& [id, package] : safePackageMap)
+		for (auto& [id, package] : m_safePackageMap)
 		{
 			package.time += dt;
 			if (package.time > TIME_BETWEEN_SAFE_PACKAGE_SENDING)
@@ -162,7 +167,7 @@ namespace Network
 				if (package.nbrOfSend > MAX_SAFE_PACKAGE_SENDING)
 					toDelete.push_back(id);
 				else
-					sendto(s, package.package.data(), package.package.size(), 0, (sockaddr*)&package.addr, sizeof(package.addr));
+					sendto(m_s, package.package.data(), package.package.size(), 0, (sockaddr*)&package.addr, sizeof(package.addr));
 
 				package.time = 0.f;
 				package.nbrOfSend++;
@@ -171,14 +176,14 @@ namespace Network
 
 		// Delete too old package
 		for (u_int id : toDelete)
-			safePackageMap.erase(id);
+			m_safePackageMap.erase(id);
 	}
 
 	float Manager::DeltaTime()
 	{
 		std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
-		std::chrono::duration<float> delta = currentTime - time;
-		time = currentTime;
+		std::chrono::duration<float> delta = currentTime - m_time;
+		m_time = currentTime;
 		return delta.count();
 	}
 

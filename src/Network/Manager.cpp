@@ -10,22 +10,21 @@ namespace Network
 
 		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
 
-		char* receive = new char[1024 + sizeof(Package::PackageHeader)];
+		char* receive = new char[PACKAGE_SIZE];
 		while (true)
 		{
 			sockaddr_in recvAddr;
 			int len = sizeof(recvAddr);
-			int size = recvfrom(newPtr->socket, receive, 1024 + sizeof(Package::PackageHeader), 0, (sockaddr*)&recvAddr, &len);
+			int size = recvfrom(newPtr->socket, receive, PACKAGE_SIZE, 0, (sockaddr*)&recvAddr, &len);
 			if (size > 0)
 			{
 				EnterCriticalSection(newPtr->cs);
 				newPtr->receiveQueue.emplace(recvAddr, receive);
 				LeaveCriticalSection(newPtr->cs);
 
-				receive = new char[1024 + sizeof(Package::PackageHeader)];
+				receive = new char[PACKAGE_SIZE];
 			}
 		}
-		return 1;
 	}
 
 	Manager::Manager()
@@ -56,7 +55,7 @@ namespace Network
 		ResumeThread(m_hwnd);
 		s_created = true;
 
-		m_id = 0; //TODO UUID generation
+		m_id = 1;
 
 		m_time = std::chrono::high_resolution_clock::now();
 	}
@@ -102,7 +101,13 @@ namespace Network
 				continue;
 			}
 
-			u_int crc = crc32(pair.second + 8, sizeof(Package::PackageHeader) - 8 + package.header().bodySize);
+			if (package.header().bodySize > 1024)
+			{
+					delete pair.second;
+					continue;
+			}
+
+			u_int crc = crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.header().bodySize);
 			if (package.header().checksum != crc)
 			{
 				delete pair.second;
@@ -118,7 +123,8 @@ namespace Network
 				responsePackage.writeBody(package.header().packageID);
 				SendPackage(responsePackage, pair.first);
 			}
-			else if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
+
+			if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
 			{
 				u_int id;
 				memcpy(&id, package.data(), sizeof(u_int));

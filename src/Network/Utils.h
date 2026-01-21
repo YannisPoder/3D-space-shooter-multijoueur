@@ -7,6 +7,10 @@
 #define MAGIC_NUMBER 0xABC
 #define MAX_SAFE_PACKAGE_SENDING 3
 #define TIME_BETWEEN_SAFE_PACKAGE_SENDING 3.0f
+#define PACKAGE_HEADER_SIZE 21
+#define PACKAGE_SIZE 1024 + PACKAGE_HEADER_SIZE
+#define COPY_N_PROGRESS_SRC(dest, src, size) memcpy(dest, src, size); src += size;
+#define COPY_N_PROGRESS_DEST(dest, src, size) memcpy(dest, src, size); dest += size;
 
 using u_int = unsigned int;
 using u_int8 = unsigned char;

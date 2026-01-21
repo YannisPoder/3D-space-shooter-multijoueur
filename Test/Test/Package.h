@@ -4,7 +4,8 @@
 
 namespace Network
 {
-
+	class Manager;
+	
 	class Package
 	{
 	public:
@@ -25,37 +26,39 @@ namespace Network
 			u_int bodySize = 0;
 
 		private:
+			static PackageHeader parse(char* _data);
+
 			static inline u_int ID = 0;
+			friend class Network::Package;
 		};
 
 		Package();
 
-		Package(const Package& package);
+		Package(const Package& _package);
 
-		void writeHeader(byte flags);
-
-		template<typename T>
-		void writeBody(T& value, u_int size = sizeof(T))
-		{
-			_data.writeBack(value, size);
-		}
+		void writeHeader(byte _flags);
 
 		template<typename T>
-		void writeBody(T&& value, u_int size = sizeof(T)) { writeBody(value, size); }
+		void writeBody(T& _value, u_int _size = sizeof(T)) { m_data.writeBack(_value, _size); }
 
-		u_int size() const { return _data.size(); }
+		template<typename T>
+		void writeBody(T&& _value, u_int _size = sizeof(T)) { writeBody(std::forward<T&>(_value), _size); }
 
-		char* data() { return _data.data(); }
+		u_int size() const { return m_data.size(); }
 
-		PackageHeader header() const { return _header; }
+		char* data() { return m_data.data(); }
 
-		void compile(u_int ID);
+		PackageHeader header() const { return m_header; }
 
-		static Package Parse(char* data);
+		static Package Parse(char* _data);
 
 	private:
-		PackageHeader _header;
-		ByteArray _data;
+		void compile(u_int _id);
+		
+		PackageHeader m_header;
+		ByteArray m_data;
+
+		friend class Network::Manager;
 	};
 
 }

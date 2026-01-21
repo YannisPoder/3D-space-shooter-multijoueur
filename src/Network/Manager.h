@@ -63,7 +63,7 @@ namespace Network
 		SOCKET m_s = INVALID_SOCKET;
 
 		//Client information
-		u_int m_id = 0;
+		u_int m_id;
 
 		// Delta time
 		std::chrono::time_point<std::chrono::steady_clock> m_time;

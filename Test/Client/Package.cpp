@@ -5,38 +5,61 @@ namespace Network
 
 	Package::Package()
 	{
-		_data = ByteArray(1024);
+		m_data = ByteArray(1024);
 	}
 
-	Package::Package(const Package& package)
+	Package::Package(const Package& _package)
 	{
-		_data = package._data;
-		_header = package._header;
+		m_data = _package.m_data;
+		m_header = _package.m_header;
 	}
 
-	void Package::writeHeader(byte flags)
+	void Package::writeHeader(byte _flags)
 	{
-		_header.flags = flags;
+		m_header.flags = _flags;
 	}
 
-	void Package::compile(u_int ID)
+	void Package::compile(u_int _id)
 	{
-		_header.clientID = ID;
-		_header.bodySize = _data.size();
-		_data.reserve(1024 + sizeof(PackageHeader));
-		char* data[16];
-		memcpy(data, &_header.clientID, 16);
-		_data.writeFront(data, 16);
-		_header.checksum = crc32(_data.data(), _data.size());
-		_data.writeFront(_header, 8);
+		m_header.clientID = _id;
+		m_header.bodySize = m_data.size();
+		m_data.reserve(1024 + PACKAGE_HEADER_SIZE);
+
+		//Compile Header
+		char data[PACKAGE_HEADER_SIZE - 8];
+		char* altData = data;
+		COPY_N_PROGRESS_DEST(altData, &m_header.clientID, sizeof(u_int))
+		COPY_N_PROGRESS_DEST(altData, &m_header.packageID, sizeof(u_int))
+		COPY_N_PROGRESS_DEST(altData, &m_header.flags, sizeof(byte))
+		COPY_N_PROGRESS_DEST(altData, &m_header.bodySize, sizeof(u_int))
+		m_data.writeFront(data, PACKAGE_HEADER_SIZE - 8);
+
+		m_header.checksum = crc32(m_data.data(), m_data.size());
+		m_data.writeFront(m_header.checksum);
+		m_data.writeFront(m_header.magicNumber);
 	}
 
-	Package Package::Parse(char* data)
+	Package Package::Parse(char* _data)
 	{
 		Package package;
-		memcpy(&package._header, data, sizeof(PackageHeader));
-		package.writeBody(*(data + sizeof(PackageHeader)), package._header.bodySize);
+		package.m_header = PackageHeader::parse(_data);
+		package.writeBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
 		return package;
+	}
+
+	Package::PackageHeader Package::PackageHeader::parse(char* _data)
+	{
+		PackageHeader header;
+		char* buf = _data;
+
+		COPY_N_PROGRESS_SRC(&header.magicNumber, buf, sizeof(u_int))
+		COPY_N_PROGRESS_SRC(&header.checksum, buf, sizeof(u_int))
+		COPY_N_PROGRESS_SRC(&header.clientID, buf, sizeof(u_int))
+		COPY_N_PROGRESS_SRC(&header.packageID, buf, sizeof(u_int))
+		COPY_N_PROGRESS_SRC(&header.flags, buf, sizeof(byte))
+		COPY_N_PROGRESS_SRC(&header.bodySize, buf, sizeof(u_int))
+
+		return header;
 	}
 
 }
