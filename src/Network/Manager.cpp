@@ -101,7 +101,7 @@ namespace Network
 				continue;
 			}
 
-			if (package.header().bodySize > 1024)
+			if (package.header().bodySize > PACKAGE_BODY_SIZE)
 			{
 					delete pair.second;
 					continue;
