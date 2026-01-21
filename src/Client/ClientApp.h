@@ -39,4 +39,6 @@ private:
 	float m_missileSpeed = 10.0f;
 	cpu_font m_font;
 	XMFLOAT2 pt = {};
+
+	std::string m_message;
 };

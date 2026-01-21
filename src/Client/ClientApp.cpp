@@ -38,11 +38,28 @@ void App::OnStart()
 	{
 		m_isConnected = false;
 		return;
-	}		
+	}			
+
 	m_serverAddr.sin_family = AF_INET;
 	m_serverAddr.sin_port = htons(1888);
 	m_isConnected = true;
+
+	//SendSpawnShipRequest();
+	Network::Package packet;
+	char buffer[1];
+	buffer[0] = (char)SpawnShipId;
+	packet.writeBody(buffer, sizeof(buffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
+	{
+		m_isConnected = false;
+		return;
+	}
+
 	playerShip->AnchorCamera();
+	m_message = CPU_STR(playerShip->GetEntity()->transform.pos.x) + ", " +
+		CPU_STR(playerShip->GetEntity()->transform.pos.y) + ", " +
+		CPU_STR(playerShip->GetEntity()->transform.pos.z);
 }
 
 void App::SendTransformUpdate()
@@ -118,7 +135,7 @@ void App::OnUpdate()
 		}
 
 		playerShip->AnchorCamera();
-	}
+	}	
 }
 
 void App::OnExit()
@@ -136,6 +153,7 @@ void App::OnRender(int pass)
 		info += "\n" "Position: (" + CPU_STR(playerShip->GetPosition().x) + ", " +
 			CPU_STR(playerShip->GetPosition().y) + ", " +
 			CPU_STR(playerShip->GetPosition().z) + ")";
+		info = m_message + "\n\n" + info;
 		cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
 	}
 }

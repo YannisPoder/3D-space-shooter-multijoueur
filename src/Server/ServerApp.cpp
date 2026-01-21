@@ -109,6 +109,12 @@ void App::OnUpdate()
 				*m_missiles.back() = missileTransform;
 				break;
 			}
+			case SpawnShipId:
+			{
+				SpawnPlayer(playerId, received.first);
+				m_message = "Player " + std::to_string(playerId) + " spawned.";
+				break;
+			}
 		default:
 			break;
 		}		
