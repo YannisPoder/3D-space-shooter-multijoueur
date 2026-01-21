@@ -5,7 +5,7 @@ namespace Network
 
 	Package::Package()
 	{
-		m_data = ByteArray(1024);
+		m_data = ByteArray(PACKAGE_BODY_SIZE);
 	}
 
 	Package::Package(const Package& _package)
@@ -23,7 +23,7 @@ namespace Network
 	{
 		m_header.clientID = _id;
 		m_header.bodySize = m_data.size();
-		m_data.reserve(1024 + PACKAGE_HEADER_SIZE);
+		m_data.reserve(PACKAGE_BODY_SIZE + PACKAGE_HEADER_SIZE);
 
 		//Compile Header
 		char data[PACKAGE_HEADER_SIZE - 8];

@@ -1,8 +1,14 @@
 #pragma once
 #include <utility>
+#include <string>
+
 #include <WinSock2.h>
 #include <ws2tcpip.h>
 #pragma comment(lib, "Ws2_32.lib")
+
+#include <iphlpapi.h>
+#include <iomanip>
+#pragma comment(lib, "iphlpapi.lib")
 
 #define MAGIC_NUMBER 0xABC
 #define MAX_SAFE_PACKAGE_SENDING 3
@@ -17,6 +23,8 @@ using u_int = unsigned int;
 using u_int8 = unsigned char;
 
 u_int crc32(const char* data, size_t length);
+
+std::string GetMacAddress();
 
 namespace Network
 {

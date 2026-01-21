@@ -32,6 +32,9 @@ namespace Network
 		if (s_created)
 			throw std::logic_error("Manager already created");
 
+		WSADATA data;
+		WSAStartup(MAKEWORD(2, 2), &data);
+
 		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 		if (m_s == INVALID_SOCKET)
 			throw std::runtime_error("Failed to create socket");
@@ -55,7 +58,8 @@ namespace Network
 		ResumeThread(m_hwnd);
 		s_created = true;
 
-		m_id = 1;
+		std::string macAddr = GetMacAddress();
+		m_id = crc32(macAddr.c_str(), macAddr.size() + 1);
 
 		m_time = std::chrono::high_resolution_clock::now();
 	}

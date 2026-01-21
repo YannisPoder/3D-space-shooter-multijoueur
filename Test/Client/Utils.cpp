@@ -1,4 +1,26 @@
 #include "Utils.h"
+#include <sstream>
+
+std::string GetMacAddress()
+{
+	IP_ADAPTER_INFO adapterInfo[16];
+	DWORD bufferSize = sizeof(adapterInfo);
+
+	if (GetAdaptersInfo(adapterInfo, &bufferSize) != ERROR_SUCCESS)
+		return "";
+
+	PIP_ADAPTER_INFO adapter = adapterInfo;
+
+	std::stringstream stream;
+	for (int i = 0; i < adapter->AddressLength; ++i)
+	{
+		stream << std::hex << std::setfill('0') << std::setw(2) << (int)adapter->Address[i];
+		stream << ":";
+	}
+
+	return stream.str();
+}
+
 
 u_int crc32(const char* data, size_t length)
 {

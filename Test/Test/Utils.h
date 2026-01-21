@@ -1,14 +1,21 @@
 #pragma once
 #include <utility>
+#include <string>
+
 #include <WinSock2.h>
 #include <ws2tcpip.h>
 #pragma comment(lib, "Ws2_32.lib")
+
+#include <iphlpapi.h>
+#include <iomanip>
+#pragma comment(lib, "iphlpapi.lib")
 
 #define MAGIC_NUMBER 0xABC
 #define MAX_SAFE_PACKAGE_SENDING 3
 #define TIME_BETWEEN_SAFE_PACKAGE_SENDING 3.0f
 #define PACKAGE_HEADER_SIZE 21
-#define PACKAGE_SIZE 1024 + PACKAGE_HEADER_SIZE
+#define PACKAGE_BODY_SIZE 1024
+#define PACKAGE_SIZE PACKAGE_BODY_SIZE + PACKAGE_HEADER_SIZE
 #define COPY_N_PROGRESS_SRC(dest, src, size) memcpy(dest, src, size); src += size;
 #define COPY_N_PROGRESS_DEST(dest, src, size) memcpy(dest, src, size); dest += size;
 
@@ -16,6 +23,8 @@ using u_int = unsigned int;
 using u_int8 = unsigned char;
 
 u_int crc32(const char* data, size_t length);
+
+std::string GetMacAddress();
 
 namespace Network
 {
