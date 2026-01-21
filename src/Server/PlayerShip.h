@@ -24,4 +24,5 @@ public:
 	uint32_t GetPlayerId() const { return m_playerId; }
 	XMFLOAT3 GetPosition() const { return m_entity->transform.pos; }
 	cpu_transform GetTransform() const { return m_entity->transform; }
+	cpu_entity* GetEntity() const { return m_entity; }
 };

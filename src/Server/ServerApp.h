@@ -9,7 +9,7 @@ namespace Network
 
 struct PlayerData
 {
-	XMFLOAT3 position;
+	PlayerShip* ship;
 	sockaddr_in addr;
 };
 
@@ -27,17 +27,13 @@ public:
 	void OnRender(int pass);
 	static void MyPixelShader(cpu_ps_io& io);
 
-	void MovePlayer(uint32_t playerId, int direction);
-
-	PlayerShip* GetPlayerShip(uint32_t playerId);
-
 private:
 	inline static App* s_pApp = nullptr;
 	Network::Manager* m_networkManager;
 	sockaddr_in m_localAddr;
 	sockaddr_in m_userAddr;
 	std::map<uint32_t, PlayerData> m_players;
-	std::map<uint32_t, PlayerShip*> m_playerShips;
+	std::vector<cpu_transform*> m_missiles;
 	cpu_font m_font;
 	WSADATA m_wsaData = {};
 

@@ -14,10 +14,8 @@ public:
 	void OnUpdate();
 	void OnExit();
 	void OnRender(int pass);
-	void SendPositionUpdate();
-	void SendKeyStateUpdate(int dir);
-	void SendMouseUpdate();
-	void SpawnMissileWithMouse();
+	void SendTransformUpdate();
+	void SendSpawnMissile();
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);
 
@@ -32,7 +30,7 @@ private:
 	PlayerManager m_playerManager;
 	Ship* playerShip = nullptr;
 
-	std::vector<cpu_entity*> m_missiles;
+	std::unordered_map<uint32_t, cpu_entity*> m_missiles;
 	cpu_mesh m_meshMissile;
 	cpu_material m_materialMissile;
 	float m_missileSpeed = 10.0f;

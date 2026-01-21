@@ -1,6 +1,13 @@
 #include "pch.h"
 #include "../Network/Network.hpp"
 
+enum PacketId
+{
+	TransformationId = 1,
+	MissileSpawnId = 2,
+	MissileUpdateId = 3
+};
+
 App::App()
 {
 	s_pApp = this;
@@ -37,54 +44,29 @@ void App::OnStart()
 	playerShip->AnchorCamera();
 }
 
-void App::SendPositionUpdate()
+void App::SendTransformUpdate()
 {
 	if (!m_isConnected) return;
 	Network::Package packet;
-	packet.writeBody(playerShip->GetPosition());
+	char buffer[sizeof(cpu_transform)+1];
+	buffer[0] = (char)TransformationId;
+	memcpy(buffer + 1, &playerShip->GetEntity()->transform, sizeof(cpu_transform) + 1);
+	packet.writeBody(buffer, sizeof(buffer));
 	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
 }
 
-void App::SendKeyStateUpdate(int dir)
+void App::SendSpawnMissile()
 {
 	if (!m_isConnected) return;
 	Network::Package packet;
-	packet.writeBody(dir);
+	char buffer[1];
+	buffer[0] = (char)MissileSpawnId;
+	packet.writeBody(buffer, sizeof(buffer));
 	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
-}
-
-void App::SendMouseUpdate()
-{
-	if (!m_isConnected) return;
-	XMFLOAT2 mousePos;
-	cpuEngine.GetCursor(mousePos);
-	if (mousePos.x != pt.x || mousePos.y != pt.y) {
-		XMFLOAT2 delta = { (mousePos.x - pt.x) * 0.001f , (mousePos.y - pt.y) * 0.001f };
-		Network::Package packet;
-		packet.writeBody(delta);
-		packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
-		if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
-			m_isConnected = false;
-	}
-}
-
-void App::SpawnMissileWithMouse()
-{
-	cpu_ray ray;
-	cpuEngine.GetCursorRay(ray);
-
-	cpu_entity* pMissile = cpuEngine.CreateEntity();
-	pMissile->pMesh = &m_meshMissile;
-	pMissile->transform.SetScaling(0.2f);
-	pMissile->transform.pos = playerShip->GetPosition();
-	pMissile->transform.LookTo(ray.dir);
-	pMissile->transform.Move(1.5f);
-	pMissile->pMaterial = &m_materialMissile;
-	m_missiles.push_back(pMissile);
 }
 
 void App::MissileShader(cpu_ps_io& io) { io.color.x = io.p.color.x; }
@@ -94,20 +76,15 @@ void App::OnUpdate()
 	float dt = cpuTime.delta;
 	if (m_networkManager) m_networkManager->Update();
 
-	SendMouseUpdate();
+	XMFLOAT2 mousePos;
+	cpuEngine.GetCursor(mousePos);
+	playerShip->AddYPR((mousePos.x - pt.x) * 0.01f, (mousePos.y - pt.y) * 0.01f, 0.0f);
 
-	for (auto* pMissile : m_missiles)
-	{
-		pMissile->transform.Move(dt * m_missileSpeed);
-		if (pMissile->lifetime > 10.0f) cpuEngine.Release(pMissile);
-	}
+	if (cpuInput.IsKey(VK_UP)) playerShip->Forward(dt);
+	if (cpuInput.IsKey(VK_DOWN)) playerShip->Backward(dt);
+	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) SendSpawnMissile();
 
-	if (cpuInput.IsKey(VK_UP)) SendKeyStateUpdate(1);
-	if (cpuInput.IsKey(VK_DOWN)) SendKeyStateUpdate(-1);
-	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) SpawnMissileWithMouse();
-
-	for (auto it = m_missiles.begin(); it != m_missiles.end(); )
-		(*it)->dead ? it = m_missiles.erase(it) : ++it;
+	SendTransformUpdate();
 	
 	if (cpuInput.IsKeyDown(VK_ESCAPE)) cpuEngine.Quit();
 
@@ -117,20 +94,28 @@ void App::OnUpdate()
 	std::pair<sockaddr_in, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{
-		if (received.second.header().clientID == m_playerManager.GetLocalPlayerId())
+		switch (received.second.data()[0])
 		{
-			if (received.second.size() == sizeof(XMFLOAT3))
+			case TransformationId:
 			{
-				XMFLOAT3 newPos = *(XMFLOAT3*)received.second.data();
-				playerShip->GetEntity()->transform.pos = newPos;
-			}
-
-			if (received.second.size() == sizeof(cpu_transform))
-			{
-				cpu_transform newTransform = *(cpu_transform*)received.second.data();
+				cpu_transform newTransform = *(cpu_transform*)(received.second.data() + 1);
 				playerShip->GetEntity()->transform = newTransform;
+				break;
 			}
+			case MissileUpdateId:
+			{
+				if (!m_missiles.contains(received.second.data()[1]))
+				{
+					m_missiles[received.second.data()[1]] = cpuEngine.CreateEntity();
+					m_missiles[received.second.data()[1]]->pMesh = &m_meshMissile;
+					m_missiles[received.second.data()[1]]->pMaterial = &m_materialMissile;
+				}				
+				m_missiles[received.second.data()[1]]->transform = *(cpu_transform*)(received.second.data() + 2);
+			}
+		default:
+			break;
 		}
+
 		playerShip->AnchorCamera();
 	}
 }
