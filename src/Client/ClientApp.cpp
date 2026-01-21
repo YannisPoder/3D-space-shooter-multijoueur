@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "../Network/Network.hpp"
+#include "Network.h"
 
 enum PacketId
 {
@@ -53,7 +53,7 @@ void App::SendTransformUpdate()
 	buffer[0] = (char)TransformationId;
 	memcpy(buffer + 1, &playerShip->GetEntity()->transform, sizeof(cpu_transform) + 1);
 	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
 }
@@ -65,7 +65,7 @@ void App::SendSpawnMissile()
 	char buffer[1];
 	buffer[0] = (char)MissileSpawnId;
 	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(m_playerManager.GetLocalPlayerId(), Network::Package::FLAGS::UNSAFE);
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
 }

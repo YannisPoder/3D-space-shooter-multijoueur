@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Network.hpp"
+#include "Network.h"
 
 enum PacketId
 {
@@ -93,7 +93,7 @@ void App::OnUpdate()
 				memcpy(buffer + 1, &m_players[playerId].ship->GetEntity()->transform, sizeof(cpu_transform) + 1);
 				m_localAddr = m_players[playerId].addr;
 				trans.writeBody(m_players[playerId].ship->GetTransform());
-				trans.writeHeader(playerId, Network::Package::FLAGS::UNSAFE);
+				trans.writeHeader(Network::Package::FLAGS::UNSAFE);
 				if (m_networkManager->SendPackage(trans, m_localAddr) == false)
 					m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
 				break;
@@ -127,7 +127,7 @@ void App::OnUpdate()
 			buffer[1] = (char)i; // Use index as missile ID
 			memcpy(buffer + 2, m_missiles[i], sizeof(cpu_transform));
 			missileUpdate.writeBody(buffer, sizeof(buffer));
-			missileUpdate.writeHeader(id, Network::Package::FLAGS::UNSAFE);
+			missileUpdate.writeHeader(Network::Package::FLAGS::UNSAFE);
 			m_localAddr = playerData.addr;
 			if (m_networkManager->SendPackage(missileUpdate, m_localAddr) == false)
 				m_message += "\nFailed to send missile update to player " + std::to_string(id);
