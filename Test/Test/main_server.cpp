@@ -1,12 +1,13 @@
 #include <iostream>
-#include "Network.hpp"
+#include "Network.h"
+
 
 int main()
 {
 	WSADATA data;
 	WSAStartup(MAKEWORD(2, 2), &data);
 
-	NetWork::Manager manager;
+	Network::Manager manager;
 
 	sockaddr_in localAddr;
 	localAddr.sin_addr.s_addr = ADDR_ANY;
@@ -18,7 +19,7 @@ int main()
 	while (true)
 	{
 		manager.Update();
-		std::pair<sockaddr_in, NetWork::Package> pair;
+		std::pair<sockaddr_in, Network::Package> pair;
 		while (manager.Pull(pair))
 		{
 			char truc[15];

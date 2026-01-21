@@ -1,0 +1,191 @@
+#include "Manager.h"
+
+namespace Network
+{
+
+	DWORD WINAPI Receive(LPVOID ptr)
+	{
+		if (ptr == nullptr)
+			return 0;
+
+		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
+
+		char* receive = new char[PACKAGE_SIZE];
+		while (true)
+		{
+			sockaddr_in recvAddr;
+			int len = sizeof(recvAddr);
+			int size = recvfrom(newPtr->socket, receive, PACKAGE_SIZE, 0, (sockaddr*)&recvAddr, &len);
+			if (size > 0)
+			{
+				EnterCriticalSection(newPtr->cs);
+				newPtr->receiveQueue.emplace(recvAddr, receive);
+				LeaveCriticalSection(newPtr->cs);
+
+				receive = new char[PACKAGE_SIZE];
+			}
+		}
+	}
+
+	Manager::Manager()
+	{
+		if (s_created)
+			throw std::logic_error("Manager already created");
+
+		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+		if (m_s == INVALID_SOCKET)
+			throw std::runtime_error("Failed to create socket");
+
+		InitializeCriticalSection(&m_cs);
+		m_receiveQueue.cs = &m_cs;
+		m_receiveQueue.socket = m_s;
+
+		m_hwnd = CreateThread
+		(nullptr,
+			0,
+			Receive,
+			&m_receiveQueue,
+			CREATE_SUSPENDED,
+			nullptr
+		);
+
+		if (m_hwnd == NULL)
+			throw std::runtime_error("Failed to create listening thread");
+
+		ResumeThread(m_hwnd);
+		s_created = true;
+
+		m_id = 1;
+
+		m_time = std::chrono::high_resolution_clock::now();
+	}
+
+	void Manager::Bind(sockaddr_in& addr)
+	{
+		if (bind(m_s, (sockaddr*)&addr, sizeof(addr)) != 0)
+			throw std::runtime_error("Failed to bind socket");
+	}
+
+	bool Manager::SendPackage(Package& package, sockaddr_in& addr)
+	{
+		package.compile(m_id);
+		int value = sendto(m_s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
+		if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+			m_safePackageMap.insert({ package.header().packageID, SafePackage(addr, package, 0.f, 0) });
+
+		return value == package.size();
+	}
+
+	void Manager::Update()
+	{
+		//Fetch new received package
+		std::queue<std::pair<sockaddr_in, char*>> newQueue;
+		EnterCriticalSection(&m_cs);
+		if (m_receiveQueue.receiveQueue.empty() == false)
+		{
+			newQueue = m_receiveQueue.receiveQueue;
+			m_receiveQueue.receiveQueue = {};
+		}
+		LeaveCriticalSection(&m_cs);
+
+		while (newQueue.empty() == false)
+		{
+			std::pair<sockaddr_in, char*> pair = newQueue.front();
+			newQueue.pop();
+
+			Package package = Package::Parse(pair.second);
+
+			if (package.header().magicNumber != MAGIC_NUMBER)
+			{
+				delete pair.second;
+				continue;
+			}
+
+			if (package.header().bodySize > 1024)
+			{
+					delete pair.second;
+					continue;
+			}
+
+			u_int crc = crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.header().bodySize);
+			if (package.header().checksum != crc)
+			{
+				delete pair.second;
+				continue;
+			}
+
+			delete pair.second;
+
+			if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+			{
+				Package responsePackage;
+				responsePackage.writeHeader(Package::FLAGS::RESPONSE);
+				responsePackage.writeBody(package.header().packageID);
+				SendPackage(responsePackage, pair.first);
+			}
+
+			if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
+			{
+				u_int id;
+				memcpy(&id, package.data(), sizeof(u_int));
+				if (m_safePackageMap.contains(id) == false)
+					continue;
+				m_safePackageMap.erase(id);
+			}
+			else
+				m_receivedPackageQueue.emplace(pair.first, package);
+		}
+
+		//Resend safe packages
+		ActualizeSafePackages(DeltaTime());
+	}
+
+	bool Manager::Pull(std::pair<sockaddr_in, Package>& out)
+	{
+		if (m_receivedPackageQueue.empty())
+			return false;
+
+		out = m_receivedPackageQueue.front();
+		m_receivedPackageQueue.pop();
+		return true;
+	}
+
+	Manager::~Manager()
+	{
+		CloseHandle(m_hwnd);
+		closesocket(m_s);
+		WSACleanup();
+	}
+
+	void Manager::ActualizeSafePackages(float dt)
+	{
+		std::vector<u_int> toDelete;
+		for (auto& [id, package] : m_safePackageMap)
+		{
+			package.time += dt;
+			if (package.time > TIME_BETWEEN_SAFE_PACKAGE_SENDING)
+			{
+				if (package.nbrOfSend > MAX_SAFE_PACKAGE_SENDING)
+					toDelete.push_back(id);
+				else
+					sendto(m_s, package.package.data(), package.package.size(), 0, (sockaddr*)&package.addr, sizeof(package.addr));
+
+				package.time = 0.f;
+				package.nbrOfSend++;
+			}
+		}
+
+		// Delete too old package
+		for (u_int id : toDelete)
+			m_safePackageMap.erase(id);
+	}
+
+	float Manager::DeltaTime()
+	{
+		std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
+		std::chrono::duration<float> delta = currentTime - m_time;
+		m_time = currentTime;
+		return delta.count();
+	}
+
+}

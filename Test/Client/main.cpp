@@ -1,10 +1,5 @@
 #include <iostream>
-#include "Network.hpp"
-#include <conio.h>
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+#include "Network.h"
 
 int main()
 {
@@ -12,19 +7,22 @@ int main()
 	WSADATA data;
 	WSAStartup(MAKEWORD(2, 2), &data);
 
-	NetWork::Manager manager;
+	Network::Manager manager;
 	sockaddr_in sendAddr;
 	if (inet_pton(AF_INET, "127.0.0.1", &sendAddr.sin_addr) <= 0)
 		return false;
 	sendAddr.sin_family = AF_INET;
 	sendAddr.sin_port = htons(1888);
 
-	NetWork::Package package;
-	char buffer[14] = "Message test.";
-	package.writeBody(buffer, 14);
-	package.writeHeader(1, NetWork::Package::FLAGS::QUESTION);
-	if (manager.SendPackage(package, sendAddr) == false)
-		return false;
+	while(true)
+	{
+		manager.Update();
+		Network::Package package;
+		char buffer[15] = "Message test.";
+		package.writeBody(buffer, 15);
+		package.writeHeader(Network::Package::FLAGS::QUESTION);
+		manager.SendPackage(package, sendAddr);
+	}
 
 	WSACleanup();
 
