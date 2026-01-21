@@ -1,0 +1,9 @@
+#pragma once
+#include "Utils.h"
+#include "ByteArray.h"
+#include "Package.h"
+#include "Manager.h"
+
+#undef MAGIC_NUMBER
+#undef MAX_SAFE_PACKAGE_SENDING
+#undef TIME_BETWEEN_SAFE_PACKAGE_SENDING

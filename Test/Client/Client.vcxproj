@@ -19,10 +19,17 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="ByteArray.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="Manager.cpp" />
+    <ClCompile Include="Package.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Network.hpp" />
+    <ClInclude Include="ByteArray.h" />
+    <ClInclude Include="Manager.h" />
+    <ClInclude Include="Network.h" />
+    <ClInclude Include="Package.h" />
+    <ClInclude Include="Utils.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
