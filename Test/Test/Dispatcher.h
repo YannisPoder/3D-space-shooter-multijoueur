@@ -1,6 +1,5 @@
 #pragma once
 #include "Network.h"
-#include <vector>
 #include <functional>
 
 namespace Network
@@ -15,13 +14,7 @@ namespace Network
 
 	class Dispatcher
 	{
-		void sendMessage(int id, Message* msg, sockaddr_in addr)
-		{
-			Network::Package package = messageType[id]->Serialize(msg);
-			package.writeFrontBody(id);
-
-			manager.SendPackage(package, addr);
-		}
+		void sendMessage(int id, Message* msg, sockaddr_in addr);
 
 		template<typename M>
 		void RegisterMessageType()
@@ -31,37 +24,15 @@ namespace Network
 			messageType.push_back(new M())
 		}
 
-		void Update()
-		{
-			std::pair<sockaddr_in, Package> pair;
-			while (manager.Pull(pair))
-			{
-				Dispatch(pair.first, pair.second);
-			}
-		}
+		void Update();
 
-		~Dispatcher()
-		{
-			for (int i = 0; i < messageType.size(); ++i)
-				delete messageType[i];
-
-			messageType.clear();
-		}
+		~Dispatcher();
 
 	private:
-		void Dispatch(sockaddr_in& addr, Package& package)
-		{
-			size_t id;
-			memcpy(package.data(), &id, sizeof(size_t));
-
-			Message* msg = messageType[id]->Deserialize(package);
-
-			messageType[id]->callback(msg);
-		}
+		void Dispatch(sockaddr_in& addr, Package& package);
 
 		std::vector<Message*> messageType;
 
 		Manager manager;
 	};
-
 }
