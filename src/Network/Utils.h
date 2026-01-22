@@ -6,13 +6,16 @@
 #include <ws2tcpip.h>
 #pragma comment(lib, "Ws2_32.lib")
 
+#include <windows.h>
+
+#include <initguid.h>
 #include <iphlpapi.h>
 #include <iomanip>
 #pragma comment(lib, "iphlpapi.lib")
 
 #define MAGIC_NUMBER 0xABC
-#define MAX_SAFE_PACKAGE_SENDING 3
-#define TIME_BETWEEN_SAFE_PACKAGE_SENDING 3.0f
+#define MAX_SAFE_PACKAGE_SENDING 5
+#define TIME_BETWEEN_SAFE_PACKAGE_SENDING 0.5f
 #define PACKAGE_HEADER_SIZE 21
 #define PACKAGE_BODY_SIZE 1024
 #define PACKAGE_SIZE PACKAGE_BODY_SIZE + PACKAGE_HEADER_SIZE
