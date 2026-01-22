@@ -51,12 +51,10 @@ namespace Network
 	private:
 		void Dispatch(sockaddr_in& addr, Package& package)
 		{
-			Message* msg;
-
 			size_t id;
 			memcpy(package.data(), &id, sizeof(size_t));
 
-			msg = messageType[id]->Deserialize(package);
+			Message* msg = messageType[id]->Deserialize(package);
 
 			messageType[id]->callback(msg);
 		}
