@@ -1,12 +1,26 @@
 #include "pch.h"
 #include "Network.h"
+#include <iostream>
 
 enum PacketId
 {
 	TransformationId = 1,
-	MissileSpawnId = 2,
-	MissileUpdateId = 3,
-	SpawnShipId = 4
+	MissileId = 2,
+	SpawnShipId = 3
+};
+
+enum TransformFlags
+{
+	PositionFlag = 0,
+	RotationFlag = 1,
+	ScaleFlag = 2
+};
+
+enum MissileFlags
+{
+	MissileSpawn = 0,
+	MissileUpdate = 1,
+	MissileDestroy = 2
 };
 
 App::App()
@@ -51,6 +65,175 @@ void App::SpawnPlayer(uint32_t playerId, sockaddr_in& addr)
 	m_players[playerId] = data;
 }
 
+void App::SendTransform(int packetId, cpu_transform transform, int playerId)
+{
+	Network::Package packet;
+
+	Rot rot = {};
+	rot.dir = transform.dir;
+	rot.right = transform.right;
+	rot.up = transform.up;
+	rot.quat = transform.quat;
+	rot.rot = transform.rot;
+	XMFLOAT3 pos = transform.pos;
+	XMFLOAT3 sca = transform.sca;
+
+	char posBuffer[sizeof(XMFLOAT3) + 2];
+	posBuffer[0] = (char)packetId;
+	posBuffer[1] = (char)PositionFlag;
+	posBuffer[2] = (char)playerId;
+	memcpy(posBuffer + 3, &pos, sizeof(XMFLOAT3));
+	packet.writeBody(posBuffer, sizeof(posBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
+
+	char rotBuffer[sizeof(Rot) + 2];
+	rotBuffer[0] = (char)packetId;
+	rotBuffer[1] = (char)RotationFlag;
+	rotBuffer[2] = (char)playerId;
+	memcpy(rotBuffer + 3, &rot, sizeof(Rot));
+	packet.writeBody(rotBuffer, sizeof(rotBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
+
+	char scaBuffer[sizeof(XMFLOAT3) + 2];
+	scaBuffer[0] = (char)packetId;
+	scaBuffer[1] = (char)ScaleFlag;
+	scaBuffer[2] = (char)playerId;
+	memcpy(scaBuffer + 3, &sca, sizeof(XMFLOAT3));
+	packet.writeBody(scaBuffer, sizeof(scaBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
+}
+
+void App::SendMissile(int packetId, int missileId, cpu_transform transform)
+{
+	Network::Package packet;
+
+	if (packetId == MissileSpawn)
+	{
+		char spawnBuffer[3];
+		spawnBuffer[0] = (char)MissileId;
+		spawnBuffer[1] = (char)packetId;
+		spawnBuffer[2] = (char)missileId;
+		packet.writeBody(spawnBuffer, sizeof(spawnBuffer));
+		packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+		if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+			m_message += "\nFailed to send missile spawn to player ";
+		return;
+	}
+
+	Rot rot = {};
+	rot.dir = transform.dir;
+	rot.right = transform.right;
+	rot.up = transform.up;
+	rot.quat = transform.quat;
+	rot.rot = transform.rot;
+	XMFLOAT3 pos = transform.pos;
+	XMFLOAT3 sca = transform.sca;
+
+	char posBuffer[sizeof(XMFLOAT3) + 2];
+	posBuffer[0] = (char)MissileId;
+	posBuffer[1] = (char)packetId;
+	posBuffer[2] = (char)PositionFlag;
+	posBuffer[3] = (char)missileId;
+	memcpy(posBuffer + 4, &pos, sizeof(XMFLOAT3));
+	packet.writeBody(posBuffer, sizeof(posBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send missile update to player ";
+
+	char rotBuffer[sizeof(Rot) + 2];
+	rotBuffer[0] = (char)MissileId;
+	rotBuffer[1] = (char)packetId;
+	rotBuffer[2] = (char)RotationFlag;
+	rotBuffer[3] = (char)missileId;
+	memcpy(rotBuffer + 4, &rot, sizeof(Rot));
+	packet.writeBody(rotBuffer, sizeof(rotBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send missile update to player ";
+
+	char scaBuffer[sizeof(XMFLOAT3) + 2];
+	scaBuffer[0] = (char)MissileId;
+	scaBuffer[1] = (char)packetId;
+	scaBuffer[2] = (char)ScaleFlag;
+	scaBuffer[3] = (char)missileId;
+	memcpy(scaBuffer + 4, &sca, sizeof(XMFLOAT3));
+	packet.writeBody(scaBuffer, sizeof(scaBuffer));
+	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	if (m_networkManager->SendPackage(packet, m_localAddr) == false)
+		m_message += "\nFailed to send missile update to player ";
+}
+
+cpu_transform App::ToTransform(char* packetData, cpu_transform transform)
+{
+	cpu_transform result = transform;
+
+	switch ((int)packetData[1])
+	{
+		case PositionFlag:
+		{
+			XMFLOAT3 pos;
+			pos = *(XMFLOAT3*)(packetData + 2);
+			result.pos = pos;
+			break;
+		}
+		case RotationFlag:
+		{
+			Rot rot;
+			rot = *(Rot*)(packetData + 2);
+			result.dir = rot.dir;
+			result.right = rot.right;
+			result.up = rot.up;
+			result.quat = rot.quat;
+			result.rot = rot.rot;
+			break;
+		}
+		case ScaleFlag:
+		{
+			XMFLOAT3 scale = *(XMFLOAT3*)(packetData + 2);
+			result.sca = scale;
+			break;
+		}
+		{
+		default:
+			break;
+		}
+	}
+	return result;
+}
+
+void App::UpdatePlayerTransforms(int playerId)
+{
+	for (auto& [id, playerData] : m_players)
+	{
+		m_message = "Updating player " + std::to_string(id) + " with transform of player " + std::to_string(playerId) + "at pos (" +
+			std::to_string(m_players[playerId].ship->GetPosition().x) + ", " +
+			std::to_string(m_players[playerId].ship->GetPosition().y) + ", " +
+			std::to_string(m_players[playerId].ship->GetPosition().z) + ")";
+		m_localAddr = playerData.addr;
+		SendTransform(TransformationId, m_players[playerId].ship->GetEntity()->transform, id);
+	}
+}
+
+void App::UpdateMissiles()
+{
+	for (int i = 0; i < m_missiles.size(); ++i)
+	{
+		m_missiles[i].Move(10.0f * cpuTime.delta);
+
+		// Send back missile update to all players
+		for (auto& [id, playerData] : m_players)
+		{
+			SendMissile(MissileUpdate, i, m_missiles[i]);
+		}
+	}
+}
+
 void App::OnStart()
 {
 	m_font.Create(12);
@@ -81,64 +264,40 @@ void App::OnUpdate()
 		switch ((int)received.second.data()[0])
 		{
 			case TransformationId:
-			{
-				cpu_transform newTransform = *(cpu_transform*)(received.second.data() + 1);
-				m_players[playerId].ship->m_entity->transform = newTransform;
-				m_message = "Player " + std::to_string(playerId) + " transform updated.";
-
-				// Send back updated transform
-				Network::Package trans;
-				char buffer[sizeof(cpu_transform) + 1];
-				buffer[0] = (char)TransformationId;
-				memcpy(buffer + 1, &m_players[playerId].ship->GetEntity()->transform, sizeof(cpu_transform) + 1);
-				m_localAddr = m_players[playerId].addr;
-				trans.writeBody(m_players[playerId].ship->GetTransform());
-				trans.writeHeader(Network::Package::FLAGS::UNSAFE);
-				if (m_networkManager->SendPackage(trans, m_localAddr) == false)
-					m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
-				break;
+			{				
+				m_players[playerId].ship->GetEntity()->transform = ToTransform(received.second.data(), m_players[playerId].ship->GetTransform());
+				UpdatePlayerTransforms(playerId);
 			}
-			case MissileSpawnId:
+			case MissileId:
 			{
-				cpu_transform missileTransform = m_players[playerId].ship->GetTransform();
-				m_message = "Player " + std::to_string(playerId) + " spawned a missile at position (" +
-					std::to_string(missileTransform.pos.x) + ", " +
-					std::to_string(missileTransform.pos.y) + ", " +
-					std::to_string(missileTransform.pos.z) + ").";
-				m_missiles.push_back(new cpu_transform());
-				*m_missiles.back() = missileTransform;
-				break;
+				switch ((int)received.second.data()[1])
+				{
+				case MissileSpawn:
+				{
+					cpu_transform missileTransform = m_players[playerId].ship->GetTransform();
+					m_missiles[m_missiles.size()] = missileTransform;
+					break;
+				}
+				case MissileDestroy:
+				{
+					m_missiles.erase(received.second.data()[2]);
+					break;
+				}
+				default:
+					break;
+				}
 			}
 			case SpawnShipId:
 			{
 				SpawnPlayer(playerId, received.first);
-				m_message = "Player " + std::to_string(playerId) + " spawned.";
 				break;
 			}
-		default:
-			break;
+			default:
+				break;
 		}		
 	}
 
-	for (int i = 0; i < m_missiles.size(); ++i)
-	{
-		m_missiles[i]->Move(10.0f * dt);
-
-		// Send back missile update to all players
-		for (auto& [id, playerData] : m_players)
-		{
-			Network::Package missileUpdate;
-			char buffer[sizeof(cpu_transform) + 2];
-			buffer[0] = (char)MissileUpdateId;
-			buffer[1] = (char)i; // Use index as missile ID
-			memcpy(buffer + 2, m_missiles[i], sizeof(cpu_transform));
-			missileUpdate.writeBody(buffer, sizeof(buffer));
-			missileUpdate.writeHeader(Network::Package::FLAGS::UNSAFE);
-			m_localAddr = playerData.addr;
-			if (m_networkManager->SendPackage(missileUpdate, m_localAddr) == false)
-				m_message += "\nFailed to send missile update to player " + std::to_string(id);
-		}
-	}
+	UpdateMissiles();
 }
 
 void App::OnExit()

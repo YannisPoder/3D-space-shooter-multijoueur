@@ -13,6 +13,15 @@ struct PlayerData
 	sockaddr_in addr;
 };
 
+struct Rot
+{
+	XMFLOAT3 dir;
+	XMFLOAT3 right;
+	XMFLOAT3 up;
+	XMFLOAT4 quat;
+	XMFLOAT4X4 rot;
+};
+
 class App
 {
 public:
@@ -28,6 +37,11 @@ public:
 
 	bool IsPlayerNear(XMFLOAT3& position, float range);
 	void SpawnPlayer(uint32_t playerId, sockaddr_in& addr);
+	void SendTransform(int packetId, cpu_transform transform, int playerId);
+	void SendMissile(int packetId, int missileId, cpu_transform transform);
+	cpu_transform ToTransform(char* packetData, cpu_transform transform);
+	void UpdatePlayerTransforms(int playerId);
+	void UpdateMissiles();
 
 	static void MyPixelShader(cpu_ps_io& io);
 
@@ -37,7 +51,7 @@ private:
 	sockaddr_in m_localAddr;
 	sockaddr_in m_userAddr;
 	std::map<uint32_t, PlayerData> m_players;
-	std::vector<cpu_transform*> m_missiles;
+	std::map<uint32_t, cpu_transform> m_missiles;
 	cpu_font m_font;
 	WSADATA m_wsaData = {};
 

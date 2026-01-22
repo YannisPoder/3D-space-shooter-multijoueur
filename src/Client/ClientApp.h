@@ -3,6 +3,15 @@
 namespace Network { class Manager; }
 class PlayerManager;
 
+struct Rot
+{
+	XMFLOAT3 dir;
+	XMFLOAT3 right;
+	XMFLOAT3 up;
+	XMFLOAT4 quat;
+	XMFLOAT4X4 rot;
+};
+
 class App
 {
 public:
@@ -16,8 +25,9 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
-	void SendTransformUpdate();
-	void SendSpawnMissile();
+	void SendTransform(int packetId, cpu_transform transform);
+	void SendMissile(int packetId, cpu_transform transform, int missileId);
+	cpu_transform ToTransform(char* packetData, cpu_transform transform);
 
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);
@@ -33,6 +43,7 @@ private:
 	PlayerManager m_playerManager;
 	Ship* playerShip = nullptr;
 
+	std::map<uint32_t, Ship*> m_ships;
 	std::map<uint32_t, cpu_entity*> m_missiles;
 	cpu_mesh m_meshMissile;
 	cpu_material m_materialMissile;
