@@ -90,7 +90,7 @@ void App::OnUpdate()
 				Network::Package trans;
 				char buffer[sizeof(cpu_transform) + 1];
 				buffer[0] = (char)TransformationId;
-				memcpy(buffer + 1, &m_players[playerId].ship->GetEntity()->transform, sizeof(cpu_transform) + 1);
+				memcpy(buffer + 1, &m_players[playerId].ship->GetEntity()->transform, sizeof(cpu_transform));
 				m_localAddr = m_players[playerId].addr;
 				trans.writeBody(m_players[playerId].ship->GetTransform());
 				trans.writeHeader(Network::Package::FLAGS::UNSAFE);

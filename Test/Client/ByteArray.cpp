@@ -30,6 +30,7 @@ namespace Network
 
 	ByteArray& ByteArray::operator=(const ByteArray& _other)
 	{
+		delete m_data;
 		m_size = _other.m_size;
 		m_capacity = _other.m_capacity;
 		m_data = new char[m_capacity];
