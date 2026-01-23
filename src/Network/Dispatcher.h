@@ -38,8 +38,8 @@ namespace Network
 
 	struct Message
 	{
-		virtual Package Serialize(Message* msg) = 0;
-		virtual Message* Deserialize(Package& package) = 0;
+		virtual Package Serialize(Message* _msg) = 0;
+		virtual Message* Deserialize(Package& _package) = 0;
 		virtual MessageId Id() const = 0;
 	};
 
@@ -55,30 +55,30 @@ namespace Network
 	{
 	public :
 		template<typename M>
-		void RegisterMessageType(std::function<void(Address, Message*)> fct = nullptr)
+		void RegisterMessageType(std::function<void(Address, Message*)> _fct = nullptr)
 		{
 			static_assert(std::is_base_of<Message, M>::value, "M should derived from Message");
 
 			FactoryMessage factory;
 			factory.message = new M();
-			factory.callback = fct;
+			factory.callback = _fct;
 
-			messageType.emplace(factory.message->Id(), factory);
+			m_messageType.emplace(factory.message->Id(), factory);
 		}
 
 		template<typename M>
-		Package CreatePackage(M* msg)
+		Package CreatePackage(M* _msg)
 		{
 			static_assert(std::is_base_of<Message, M>::value, "M should derived from Message");
 
-			Network::Package package = messageType[msg->id()].message->Serialize((Message*)msg);
-			package.writeFrontBody(msg->id());
+			Network::Package package = m_messageType[_msg->id()].message->Serialize((Message*)_msg);
+			package.writeFrontBody(_msg->id());
 
 			return package;
 		}
 
-		void Dispatch(std::pair<Address, Package>& pair);
-		void Dispatch(std::vector<std::pair<Address, Package>>& packages);
+		void Dispatch(std::pair<Address, Package>& _pair);
+		void Dispatch(std::vector<std::pair<Address, Package>>& _packages);
 
 		~Dispatcher();
 
@@ -89,6 +89,6 @@ namespace Network
 			std::function<void(Address, Message*)> callback;
 		};
 
-		std::unordered_map<MessageId, FactoryMessage> messageType;
+		std::unordered_map<MessageId, FactoryMessage> m_messageType;
 	};
 }

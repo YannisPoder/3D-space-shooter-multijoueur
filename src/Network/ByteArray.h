@@ -16,9 +16,9 @@ namespace Network
 		ByteArray& operator=(const ByteArray& _other);
 
 		template<typename T>
-		bool writeBack(T& value, u_int size = sizeof(T))
+		bool writeBack(T& _value, u_int _size = sizeof(T))
 		{
-			u_int newSize = m_size + size;
+			u_int newSize = m_size + _size;
 			if (newSize > m_capacity)
 			{
 				if (m_overCapacity == false)
@@ -31,18 +31,18 @@ namespace Network
 				m_data = newData;
 			}
 
-			memcpy(m_data + m_size, &value, size);
+			memcpy(m_data + m_size, &_value, _size);
 			m_size = newSize;
 			return true;
 		}
 
 		template<typename T>
-		bool writeBack(T&& value, u_int size = sizeof(T)) { return writeBack(std::forward<T&>(value), size); }
+		bool writeBack(T&& _value, u_int _size = sizeof(T)) { return writeBack(std::forward<T&>(_value), _size); }
 
 		template<typename T>
-		bool writeFront(T& value, u_int size = sizeof(T))
+		bool writeFront(T& _value, u_int _size = sizeof(T))
 		{
-			u_int newSize = m_size + size;
+			u_int newSize = m_size + _size;
 			if (newSize > m_capacity)
 			{
 				if (m_overCapacity == false)
@@ -52,8 +52,8 @@ namespace Network
 			}
 
 			char* newData = new char[m_capacity];
-			memcpy(newData, &value, size);
-			memcpy(newData + size, m_data, m_size);
+			memcpy(newData, &_value, _size);
+			memcpy(newData + _size, m_data, m_size);
 			delete m_data;
 
 			m_data = newData;
@@ -62,16 +62,16 @@ namespace Network
 		}
 
 		template<typename T>
-		bool writeFront(T&& value, u_int size = sizeof(T)) { return writeFront(std::forward<T&>(value), size); }
+		bool writeFront(T&& _value, u_int _size = sizeof(T)) { return writeFront(std::forward<T&>(_value), _size); }
 
 		template<typename T>
-		T read(u_int start, u_int size = sizeof(T))
+		T read(u_int _start, u_int _size = sizeof(T))
 		{
-			if (start + size > m_size)
+			if (_start + _size > m_size)
 				throw std::runtime_error("Index out of range.");
 
 			T value;
-			memcpy(&value, m_data + start, size);
+			memcpy(&value, m_data + _start, _size);
 
 			return value;
 		}

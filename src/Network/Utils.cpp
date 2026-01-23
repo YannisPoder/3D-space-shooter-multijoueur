@@ -22,7 +22,7 @@ std::string GetMacAddress()
 }
 
 
-u_int Crc32(const char* data, size_t length)
+u_int Crc32(const char* _data, size_t _length)
 {
 	static u_int table[256];
 	static bool initialized = false;
@@ -40,16 +40,16 @@ u_int Crc32(const char* data, size_t length)
 	}
 
 	u_int crc = 0xFFFFFFFF;
-	for (size_t i = 0; i < length; i++)
-		crc = (crc >> 8) ^ table[(crc ^ (u_int8)data[i]) & 0xFF];
+	for (size_t i = 0; i < _length; i++)
+		crc = (crc >> 8) ^ table[(crc ^ (u_int8)_data[i]) & 0xFF];
 
 	return crc ^ 0xFFFFFFFF;
 }
 
-Network::Address::Address(sockaddr_in& addr)
+Network::Address::Address(sockaddr_in& _addr)
 {
-	inet_ntop(AF_INET, &addr.sin_addr, ip, INET_ADDRSTRLEN);
-	port = htons(addr.sin_port);
+	inet_ntop(AF_INET, &_addr.sin_addr, ip, INET_ADDRSTRLEN);
+	port = htons(_addr.sin_port);
 }
 
 sockaddr_in Network::Address::ToSockAddrIn() const
@@ -61,12 +61,12 @@ sockaddr_in Network::Address::ToSockAddrIn() const
 	return addr;
 }
 
-bool operator==(const Network::Address& a, const Network::Address& b)
+bool operator==(const Network::Address& _a, const Network::Address& _b)
 {
-	return strcmp(a.ip, b.ip) == 0;
+	return strcmp(_a.ip, _b.ip) == 0;
 }
 
-bool operator==(const sockaddr_in& a, const sockaddr_in& b)
+bool operator==(const sockaddr_in& _a, const sockaddr_in& _b)
 {
-	return a.sin_addr.s_addr == b.sin_addr.s_addr;
+	return _a.sin_addr.s_addr == _b.sin_addr.s_addr;
 }

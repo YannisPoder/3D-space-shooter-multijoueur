@@ -30,13 +30,13 @@ namespace Network
 		Manager(const Manager&) = delete;
 		Manager& operator=(const Manager&) = delete;
 
-		void Bind(Address& addr);
+		void Bind(Address& _addr);
 
-		bool SendPackage(Package& package, Address& addr);
+		bool SendPackage(Package& _package, Address& _addr);
 
 		void Update();
 
-		bool Pull(std::pair<Address, Package>& out);
+		bool Pull(std::pair<Address, Package>& _out);
 
 		u_int GetId() { return m_id; }
 
