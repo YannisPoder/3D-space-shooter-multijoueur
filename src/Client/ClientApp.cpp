@@ -43,52 +43,55 @@ void App::OnStart()
 	m_isConnected = true;
 
 	Network::Package packet;
-	char buffer[1];
+	char buffer[sizeof(SpawnShipId)];
 	buffer[0] = (char)SpawnShipId;
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 	{
 		m_isConnected = false;
 		return;
 	}
 	
-	m_playerManager.SetLocalPlayerId(1);
-	playerShip = m_playerManager.CreatePlayer(1);
+	m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
+	playerShip = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
 
 	playerShip->AnchorCamera();
 }
 
-void App::SendSpawn(int spawnId, int entityId)
+void App::SendSpawn(int spawnId, uint32_t entityId)
 {
 	if (!m_isConnected) return;
 
 	Network::Package packet;
 
-	char buffer[2];
-	buffer[0] = (char)spawnId;
-	buffer[1] = (char)entityId;
-	packet.WriteBody(buffer, sizeof(buffer));
+	//char buffer[sizeof(int) + sizeof(uint32_t)];
+	//memcpy(buffer, &spawnId, sizeof(int));
+	//memcpy(buffer + sizeof(int), &entityId, sizeof(uint32_t));
+	packet.WriteBody(spawnId);
+	packet.WriteBody(entityId);
 	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send spawn to server.";
 }
 
-void App::SendDelete(int deleteId, int entityId)
+void App::SendDelete(int deleteId, uint32_t entityId)
 {
 	if (!m_isConnected) return;
 	Network::Package packet;
-	char buffer[2];
-	buffer[0] = (char)deleteId;
-	buffer[1] = (char)entityId;
+	char buffer[sizeof(int) + sizeof(uint32_t)];
+	char* altBuffer = buffer;
+	COPY_N_PROGRESS_DEST(altBuffer, &deleteId, sizeof(int));
+	COPY_N_PROGRESS_DEST(altBuffer, &entityId, sizeof(uint32_t));
+
 	packet.WriteBody(buffer, sizeof(buffer));
 	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send delete to server.";
 }
 
-void App::SendTransform(int transformFlag, cpu_transform transform, int id)
+void App::SendTransform(int transformFlag, cpu_transform transform, uint32_t id)
 {
 	if (!m_isConnected) return;
 
@@ -103,33 +106,36 @@ void App::SendTransform(int transformFlag, cpu_transform transform, int id)
 
 	Network::Package packet;
 
-	char buffer[2 * sizeof(XMFLOAT3) + sizeof(Rot) + 3];
+	char buffer[2 * sizeof(XMFLOAT3) + sizeof(Rot) + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t)];	
 	buffer[0] = (char)TransformationId;
-	buffer[1] = (char)transformFlag;
-	buffer[2] = (char)id;
+	char* altBuffer = buffer + 1;
+	COPY_N_PROGRESS_DEST(altBuffer, &transformFlag, sizeof(int))
+	COPY_N_PROGRESS_DEST(altBuffer, &id, sizeof(uint32_t))
+	COPY_N_PROGRESS_DEST(altBuffer, &pos, sizeof(XMFLOAT3))
+	COPY_N_PROGRESS_DEST(altBuffer, &sca, sizeof(XMFLOAT3))
+	COPY_N_PROGRESS_DEST(altBuffer, &rot, sizeof(Rot))
 
-	memcpy(buffer + 3, &pos, sizeof(XMFLOAT3));
-	memcpy(buffer + 3 + sizeof(XMFLOAT3), &sca, sizeof(XMFLOAT3));
-	memcpy(buffer + 3 + 2 * sizeof(XMFLOAT3), &rot, sizeof(Rot));
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send transform to server.";
 }
 
-void App::ReceiveTransform(char* packetReceived)
+void App::ReceiveTransform(Network::Package package)
 {
+	package.Data();
+	char* packetReceived = package.Data();
 	if (packetReceived[0] != TransformationId)
 		return;
 
 	cpu_transform transform;
 	transform = ToTransform(packetReceived, transform);
 
-	switch (packetReceived[1])
+	switch (packetReceived[sizeof(TransformationId)])
 	{
 		case ShipFlag:
 		{
-			int receivedPlayerId = (int)packetReceived[2];
+			uint32_t receivedPlayerId = (uint32_t)packetReceived[2];
 			if (m_ships.find(receivedPlayerId) != m_ships.end())
 			{
 				m_ships[receivedPlayerId]->GetEntity()->transform = transform;
@@ -138,7 +144,7 @@ void App::ReceiveTransform(char* packetReceived)
 		}
 		case MissileFlag:
 		{
-			int missileId = (int)packetReceived[3];
+			uint32_t missileId = (uint32_t)packetReceived[3];
 			if (m_missiles.find(missileId) != m_missiles.end())
 			{
 				m_missiles[missileId]->transform = transform;
@@ -150,10 +156,11 @@ void App::ReceiveTransform(char* packetReceived)
 	}
 }
 
-void App::ReceiveSpawn(char* packetReceived)
+void App::ReceiveSpawn(Network::Package package)
 {
+	char* packetReceived = package.Data();
 	int spawnId = (int)packetReceived[0];
-	int entityId = (int)packetReceived[1];
+	uint32_t entityId = (uint32_t)packetReceived[sizeof(int)];
 	switch (spawnId)
 	{
 		case SpawnShipId:
@@ -176,10 +183,11 @@ void App::ReceiveSpawn(char* packetReceived)
 	}
 }
 
-void App::ReceiveDelete(char* packetReceived)
+void App::ReceiveDelete(Network::Package package)
 {
+	char* packetReceived = package.Data();
 	int deleteId = (int)packetReceived[0];
-	int entityId = (int)packetReceived[1];
+	uint32_t entityId = (uint32_t)packetReceived[sizeof(int)];
 
 	switch (deleteId)
 	{
@@ -235,9 +243,10 @@ void App::OnUpdate()
 
 	if (cpuInput.IsKey(VK_UP)) playerShip->Forward(dt);
 	if (cpuInput.IsKey(VK_DOWN)) playerShip->Backward(dt);
-	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) SendSpawn(SpawnMissileId, playerShip->GetPlayerId());
+	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) 
+		SendSpawn(SpawnMissileId, m_playerManager.GetLocalPlayerId());
 
-	SendTransform(ShipFlag, playerShip->GetEntity()->transform, playerShip->GetPlayerId());
+	SendTransform(ShipFlag, playerShip->GetEntity()->transform, m_playerManager.GetLocalPlayerId());
 	
 	if (cpuInput.IsKeyDown(VK_ESCAPE)) cpuEngine.Quit();
 
@@ -247,10 +256,9 @@ void App::OnUpdate()
 	std::pair<Network::Address, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{
-		char* data = received.second.data();
-		ReceiveTransform(data);
-		ReceiveSpawn(data);
-		ReceiveDelete(data);
+		ReceiveTransform(received.second);
+		ReceiveSpawn(received.second);
+		ReceiveDelete(received.second);
 
 		playerShip->AnchorCamera();
 	}	

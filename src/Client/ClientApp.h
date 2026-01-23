@@ -26,12 +26,12 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
-	void SendTransform(int transformFlag, cpu_transform transform, int entityId);
-	void SendSpawn(int spawnId, int entityId);
-	void SendDelete(int deleteId, int entityId);
-	void ReceiveTransform(char* packetReceived);
-	void ReceiveSpawn(char* packetReceived);
-	void ReceiveDelete(char* packetReceived);
+	void SendTransform(int transformFlag, cpu_transform transform, uint32_t entityId);
+	void SendSpawn(int spawnId, uint32_t entityId);
+	void SendDelete(int deleteId, uint32_t entityId);
+	void ReceiveTransform(Network::Package package);
+	void ReceiveSpawn(Network::Package package);
+	void ReceiveDelete(Network::Package package);
 	cpu_transform ToTransform(char* packetData, cpu_transform transform);
 
 	static void MissileShader(cpu_ps_io& io);

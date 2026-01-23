@@ -36,9 +36,9 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
-	void SendTransform(int transformFlag, cpu_transform transform, int entityId);
-	void SendSpawn(int spawnId, int entityId);
-	void SendDelete(int deleteId, int entityId);
+	void SendTransform(int transformFlag, cpu_transform transform, uint32_t entityId);
+	void SendSpawn(int spawnId, uint32_t entityId);
+	void SendDelete(int deleteId, uint32_t entityId);
 	void ReceiveTransform(char* packetReceived);
 	void ReceiveSpawn(char* packetReceived);
 	void ReceiveDelete(char* packetReceived);

@@ -59,33 +59,33 @@ void App::SpawnPlayer(uint32_t playerId, sockaddr_in& addr)
 	m_players[playerId] = data;
 }
 
-void App::SendSpawn(int spawnId, int entityId)
+void App::SendSpawn(int spawnId, uint32_t entityId)
 {
 	Network::Package Packet;
 
-	char buffer[2];
+	char buffer[sizeof(int) + sizeof(uint32_t)];
 	buffer[0] = (char)spawnId;
-	buffer[1] = (char)entityId;
-	Packet.writeBody(buffer, sizeof(buffer));
-	Packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	memcpy(buffer + sizeof(int), &entityId, sizeof(uint32_t));
+	Packet.WriteBody(buffer, sizeof(buffer));
+	Packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(Packet, m_localAddr) == false)
 		m_message += "\nFailed to send spawn to player.";
 }
 
-void App::SendDelete(int deleteId, int entityId)
+void App::SendDelete(int deleteId, uint32_t entityId)
 {
 	Network::Package Packet;
 
-	char buffer[2];
+	char buffer[sizeof(int) + sizeof(uint32_t)];
 	buffer[0] = (char)deleteId;
-	buffer[1] = (char)entityId;
-	Packet.writeBody(buffer, sizeof(buffer));
-	Packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	memcpy(buffer + sizeof(int), &entityId, sizeof(uint32_t));
+	Packet.WriteBody(buffer, sizeof(buffer));
+	Packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(Packet, m_localAddr) == false)
 		m_message += "\nFailed to send delete to player.";
 }
 
-void App::SendTransform(int transformFlag, cpu_transform transform, int id)
+void App::SendTransform(int transformFlag, cpu_transform transform, uint32_t id)
 {
 	Rot rot = {};
 	rot.dir = transform.dir;
@@ -98,16 +98,15 @@ void App::SendTransform(int transformFlag, cpu_transform transform, int id)
 
 	Network::Package Packet;
 
-	char buffer[2 * sizeof(XMFLOAT3) + sizeof(Rot) + 3];
+	char buffer[2 * sizeof(XMFLOAT3) + sizeof(Rot) + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t)];
 	buffer[0] = (char)TransformationId;
-	buffer[1] = (char)transformFlag;
-	buffer[2] = (char)id;
-
-	memcpy(buffer + 3, &pos, sizeof(XMFLOAT3));
-	memcpy(buffer + 3 + sizeof(XMFLOAT3), &sca, sizeof(XMFLOAT3));
-	memcpy(buffer + 3 + 2 * sizeof(XMFLOAT3), &rot, sizeof(Rot));
-	Packet.writeBody(buffer, sizeof(buffer));
-	Packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	memcpy(buffer + sizeof(TransformationId), &transformFlag, sizeof(int));
+	memcpy(buffer + sizeof(TransformationId) + sizeof(int), &id, sizeof(uint32_t));
+	memcpy(buffer + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t), &pos, sizeof(XMFLOAT3));
+	memcpy(buffer + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t) + sizeof(XMFLOAT3), &sca, sizeof(XMFLOAT3));
+	memcpy(buffer + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t) + 2 * sizeof(XMFLOAT3), &rot, sizeof(Rot));
+	Packet.WriteBody(buffer, sizeof(buffer));
+	Packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(Packet, m_localAddr) == false)
 		m_message += "\nFailed to send transform to player.";
 }
@@ -120,7 +119,7 @@ void App::ReceiveTransform(char* packetReceived)
 	cpu_transform transform;
 	transform = ToTransform(packetReceived, transform);
 
-	switch (packetReceived[1])
+	switch (packetReceived[sizeof(TransformationId)])
 	{
 	case ShipFlag:
 	{
@@ -147,8 +146,10 @@ void App::ReceiveTransform(char* packetReceived)
 
 void App::ReceiveSpawn(char* packetReceived)
 {
-	int spawnId = (int)packetReceived[0];
-	int entityId = (int)packetReceived[1];
+	int spawnId;
+	memcpy(&spawnId, packetReceived, sizeof(int));
+	uint32_t entityId;
+	memcpy(&entityId, packetReceived + sizeof(int), sizeof(uint32_t));
 	switch (spawnId)
 	{
 	case SpawnShipId:
@@ -173,7 +174,7 @@ void App::ReceiveSpawn(char* packetReceived)
 void App::ReceiveDelete(char* packetReceived)
 {
 	int deleteId = (int)packetReceived[0];
-	int entityId = (int)packetReceived[1];
+	uint32_t entityId = (uint32_t)packetReceived[sizeof(int)];
 
 	switch (deleteId)
 	{
@@ -266,7 +267,7 @@ void App::OnUpdate()
 		if (m_players[playerId].ship == nullptr)
 			m_players[playerId].ship = new PlayerShip(playerId);
 
-		char* data = received.second.data();
+		char* data = received.second.Data();
 		ReceiveTransform(data);
 		ReceiveSpawn(data);
 		ReceiveDelete(data);
