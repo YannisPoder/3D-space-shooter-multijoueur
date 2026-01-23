@@ -3,8 +3,11 @@
 #include "ByteArray.h"
 #include "Package.h"
 #include "Manager.h"
+#include "Dispatcher.h"
 
 #undef MAGIC_NUMBER
 #undef MAX_SAFE_PACKAGE_SENDING
 #undef TIME_BETWEEN_SAFE_PACKAGE_SENDING
 #undef PACKAGE_HEADER_SIZE
+#undef PACKAGE_BODY_SIZE
+#undef PACKAGE_SIZE

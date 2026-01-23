@@ -30,20 +30,20 @@ namespace Network
 		Manager(const Manager&) = delete;
 		Manager& operator=(const Manager&) = delete;
 
-		void Bind(sockaddr_in& addr);
+		void Bind(Address& addr);
 
-		bool SendPackage(Package& package, sockaddr_in& addr);
+		bool SendPackage(Package& package, Address& addr);
 
 		void Update();
 
-		bool Pull(std::pair<sockaddr_in, Package>& out);
+		bool Pull(std::pair<Address, Package>& out);
 
 		~Manager();
 
 	private:
 		struct SafePackage
 		{
-			sockaddr_in addr;
+			Address addr;
 			Package package;
 			float time = 0;
 			u_int nbrOfSend = 0;
@@ -55,7 +55,7 @@ namespace Network
 
 		//Package management
 		std::unordered_map<u_int, SafePackage> m_safePackageMap;
-		std::queue<std::pair<sockaddr_in, Package>> m_receivedPackageQueue;
+		std::queue<std::pair<Address, Package>> m_receivedPackageQueue;
 
 		HANDLE m_hwnd = INVALID_HANDLE_VALUE;
 		ReceiveQueue m_receiveQueue;
