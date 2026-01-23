@@ -1,4 +1,5 @@
 #pragma once
+#include "Network.h"
 
 namespace Network { class Manager; }
 class PlayerManager;
@@ -40,7 +41,7 @@ private:
 	inline static App* s_pApp = nullptr;
 
 	Network::Manager* m_networkManager;
-	sockaddr_in m_serverAddr;
+	Network::Address m_serverAddr;
 	WSADATA m_wsaData;
 	bool m_isConnected = false;
 

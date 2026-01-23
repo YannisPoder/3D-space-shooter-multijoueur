@@ -248,10 +248,7 @@ void App::OnStart()
 
 	m_networkManager = new Network::Manager();
 
-	m_localAddr.sin_addr.s_addr = ADDR_ANY;
-	m_localAddr.sin_family = AF_INET;
-	m_localAddr.sin_port = htons(1888);
-
+	m_localAddr = Network::Address("0.0.0.0", 1888);
 	m_networkManager->Bind(m_localAddr);
 }
 
@@ -260,7 +257,7 @@ void App::OnUpdate()
 	float dt = cpuTime.delta;
 	m_networkManager->Update();
 
-	std::pair<sockaddr_in, Network::Package> received;
+	std::pair<Network::Address, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{			
 		uint32_t playerId = received.second.header().clientID;

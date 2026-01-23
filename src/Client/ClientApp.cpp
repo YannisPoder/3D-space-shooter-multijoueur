@@ -39,14 +39,7 @@ void App::OnStart()
 	WSAStartup(MAKEWORD(2, 2), &m_wsaData);
 	m_networkManager = new Network::Manager();	
 
-	if (inet_pton(AF_INET, "127.0.0.1", &m_serverAddr.sin_addr) <= 0)
-	{
-		m_isConnected = false;
-		return;
-	}			
-
-	m_serverAddr.sin_family = AF_INET;
-	m_serverAddr.sin_port = htons(1888);
+	m_serverAddr = Network::Address("127.0.0.1", 1888);
 	m_isConnected = true;
 
 	Network::Package packet;
@@ -250,7 +243,7 @@ void App::OnUpdate()
 	SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
 	cpuEngine.GetCursor(pt);
 
-	std::pair<sockaddr_in, Network::Package> received;
+	std::pair<Network::Address, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{
 		char* data = received.second.data();
