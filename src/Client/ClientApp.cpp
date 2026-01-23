@@ -68,8 +68,9 @@ void App::SendSpawn(int spawnId, int entityId)
 	char buffer[2];
 	buffer[0] = (char)spawnId;
 	buffer[1] = (char)entityId;
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
+
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send spawn to server.";
 }
@@ -81,8 +82,8 @@ void App::SendDelete(int deleteId, int entityId)
 	char buffer[2];
 	buffer[0] = (char)deleteId;
 	buffer[1] = (char)entityId;
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send delete to server.";
 }

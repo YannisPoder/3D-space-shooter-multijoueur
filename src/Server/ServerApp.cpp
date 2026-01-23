@@ -260,7 +260,7 @@ void App::OnUpdate()
 	std::pair<Network::Address, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{			
-		uint32_t playerId = received.second.header().clientID;
+		uint32_t playerId = received.second.Header().clientID;
 		m_message = "Received packet from player ID: " + std::to_string(playerId);
 		m_players[playerId].addr = received.first;
 		if (m_players[playerId].ship == nullptr)

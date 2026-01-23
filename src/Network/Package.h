@@ -26,7 +26,7 @@ namespace Network
 			u_int bodySize = 0;
 
 		private:
-			static PackageHeader parse(char* _data);
+			static PackageHeader Parse(char* _data);
 
 			static inline u_int ID = 0;
 			friend class Network::Package;
@@ -36,30 +36,32 @@ namespace Network
 
 		Package(const Package& _package);
 
-		void writeHeader(byte _flags);
+		void WriteHeader(byte _flags);
 
 		template<typename T>
-		void writeBody(T& _value, u_int _size = sizeof(T)) { m_data.writeBack(_value, _size); }
+		void WriteBody(T& _value, u_int _size = sizeof(T)) { m_data.writeBack(_value, _size); }
 
 		template<typename T>
-		void writeBody(T&& _value, u_int _size = sizeof(T)) { writeBody(std::forward<T&>(_value), _size); }
+		void WriteBody(T&& _value, u_int _size = sizeof(T)) { WriteBody(std::forward<T&>(_value), _size); }
 
 		template<typename T>
-		void writeFrontBody(T& _value, u_int _size = sizeof(T)) { m_data.writeFront(_value, _size); }
+		void WriteFrontBody(T& _value, u_int _size = sizeof(T)) { m_data.writeFront(_value, _size); }
 
 		template<typename T>
-		void writeFrontBody(T&& _value, u_int _size = sizeof(T)) { writeFrontBody(std::forward<T&>(_value), _size); }
+		void WriteFrontBody(T&& _value, u_int _size = sizeof(T)) { WriteFrontBody(std::forward<T&>(_value), _size); }
 
-		u_int size() const { return m_data.size(); }
+		void Clear() { m_data.clear(); }
 
-		char* data() const { return m_data.data(); }
+		u_int Size() const { return m_data.size(); }
 
-		PackageHeader header() const { return m_header; }
+		char* Data() const { return m_data.data(); }
+
+		PackageHeader Header() const { return m_header; }
 
 		static Package Parse(char* _data);
 
 	private:
-		void compile(u_int _id);
+		void Compile(u_int _id);
 		
 		PackageHeader m_header;
 		ByteArray m_data;

@@ -32,8 +32,7 @@ namespace Network
 		if (s_created)
 			throw std::logic_error("Manager already created");
 
-		WSADATA data;
-		WSAStartup(MAKEWORD(2, 2), &data);
+		WSAStartup(MAKEWORD(2, 2), &m_data);
 
 		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 		if (m_s == INVALID_SOCKET)
@@ -59,7 +58,7 @@ namespace Network
 		s_created = true;
 
 		std::string macAddr = GetMacAddress();
-		m_id = crc32(macAddr.c_str(), macAddr.size() + 1);
+		m_id = Crc32(macAddr.c_str(), macAddr.size() + 1);
 
 		m_time = std::chrono::high_resolution_clock::now();
 	}
@@ -74,12 +73,12 @@ namespace Network
 	bool Manager::SendPackage(Package& package, Address& addr)
 	{
 		sockaddr_in sAddr = addr.ToSockAddrIn();
-		package.compile(m_id);
-		int value = sendto(m_s, package.data(), package.size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
-		if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
-			m_safePackageMap.insert({ package.header().packageID, SafePackage(sAddr, package, 0.f, 0) });
+		package.Compile(m_id);
+		int value = sendto(m_s, package.Data(), package.Size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
+		if ((package.Header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+			m_safePackageMap.insert({ package.Header().packageID, SafePackage(sAddr, package, 0.f, 0) });
 
-		return value == package.size();
+		return value == package.Size();
 	}
 
 	void Manager::Update()
@@ -103,20 +102,20 @@ namespace Network
 
 			Package package = Package::Parse(pair.second);
 
-			if (package.header().magicNumber != MAGIC_NUMBER)
+			if (package.Header().magicNumber != MAGIC_NUMBER)
 			{
 				delete pair.second;
 				continue;
 			}
 
-			if (package.header().bodySize > PACKAGE_BODY_SIZE)
+			if (package.Header().bodySize > PACKAGE_BODY_SIZE)
 			{
 					delete pair.second;
 					continue;
 			}
 
-			u_int crc = crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.header().bodySize);
-			if (package.header().checksum != crc)
+			u_int crc = Crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.Header().bodySize);
+			if (package.Header().checksum != crc)
 			{
 				delete pair.second;
 				continue;
@@ -124,18 +123,18 @@ namespace Network
 
 			delete pair.second;
 
-			if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
+			if ((package.Header().flags & (byte)Package::FLAGS::QUESTION) != 0)
 			{
 				Package responsePackage;
-				responsePackage.writeHeader(Package::FLAGS::RESPONSE);
-				responsePackage.writeBody(package.header().packageID);
+				responsePackage.WriteHeader(Package::FLAGS::RESPONSE);
+				responsePackage.WriteBody(package.Header().packageID);
 				SendPackage(responsePackage, addr);
 			}
 
-			if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
+			if ((package.Header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
 			{
 				u_int id;
-				memcpy(&id, package.data(), sizeof(u_int));
+				memcpy(&id, package.Data(), sizeof(u_int));
 				if (m_safePackageMap.contains(id) == false)
 					continue;
 				m_safePackageMap.erase(id);
@@ -158,13 +157,6 @@ namespace Network
 		return true;
 	}
 
-	Manager::~Manager()
-	{
-		CloseHandle(m_hwnd);
-		closesocket(m_s);
-		WSACleanup();
-	}
-
 	void Manager::ActualizeSafePackages(float dt)
 	{
 		std::vector<u_int> idToDelete;
@@ -178,7 +170,7 @@ namespace Network
 				else
 				{
 					Address sAddr(package.addr);
-					sendto(m_s, package.package.data(), package.package.size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
+					sendto(m_s, package.package.Data(), package.package.Size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
 				}
 
 				package.time = 0.f;
@@ -199,4 +191,10 @@ namespace Network
 		return delta.count();
 	}
 
+	Manager::~Manager()
+	{
+		CloseHandle(m_hwnd);
+		closesocket(m_s);
+		WSACleanup();
+	}
 }

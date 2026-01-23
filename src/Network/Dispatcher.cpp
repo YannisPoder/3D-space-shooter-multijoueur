@@ -23,7 +23,7 @@ namespace Network
 	void Dispatcher::Dispatch(std::pair<Address, Package>& pair)
 	{
 		MessageId id;
-		memcpy(&id, pair.second.data(), sizeof(MessageId));
+		memcpy(&id, pair.second.Data(), sizeof(MessageId));
 
 		if (messageType.contains(id) == false)
 			return;

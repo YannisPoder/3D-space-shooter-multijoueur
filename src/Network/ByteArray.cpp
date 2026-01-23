@@ -62,6 +62,13 @@ namespace Network
 		m_data = newData;
 	}
 
+	void ByteArray::clear()
+	{
+		m_size = 0;
+		delete m_data;
+		m_data = new char[m_capacity];
+	}
+
 	ByteArray::~ByteArray()
 	{
 		delete m_data;
