@@ -54,6 +54,9 @@ namespace Network
 
 	void ByteArray::reserve(u_int _capacity)
 	{
+		if (_capacity < m_capacity)
+			return;
+
 		m_capacity = _capacity;
 		char* newData = new char[m_capacity];
 
