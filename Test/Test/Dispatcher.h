@@ -1,5 +1,5 @@
 #pragma once
-#include "Network.h"
+#include "Package.h"
 #include <functional>
 
 namespace Network
@@ -9,30 +9,30 @@ namespace Network
 		virtual Package Serialize(Message* msg) = 0;
 		virtual Message* Deserialize(Package& package) = 0;
 
-		std::function<void(Message*)> callback;
+		std::function<void(Address, Message*)> callback;
 	};
 
 	class Dispatcher
 	{
-		void sendMessage(int id, Message* msg, sockaddr_in addr);
-
+	public :
 		template<typename M>
-		void RegisterMessageType()
+		void RegisterMessageType(std::function<void(Address, Message*)> fct = nullptr)
 		{
 			static_assert(std::is_base_of<Message, M>::value, "M should derived from Message");
 
-			messageType.push_back(new M())
+			messageType.push_back(new M());
+			messageType.back()->callback = fct;
 		}
 
-		void Update();
+		Package CreatePackage(size_t id, Message* msg);
+
+		void Dispatch(std::vector<std::pair<Address, Package>>& packages);
+		void Dispatch(std::pair<Address, Package>& pair);
 
 		~Dispatcher();
 
 	private:
-		void Dispatch(sockaddr_in& addr, Package& package);
 
 		std::vector<Message*> messageType;
-
-		Manager manager;
 	};
 }

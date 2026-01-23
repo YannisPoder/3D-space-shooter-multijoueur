@@ -39,14 +39,20 @@ namespace Network
 		void writeHeader(byte _flags);
 
 		template<typename T>
-		void writeBody(T& _value, u_int _size = sizeof(T)) { m_data.writeBack(_value, _size); }
+		void writeBackBody(T& _value, u_int _size = sizeof(T)) { m_data.writeBack(_value, _size); }
 
 		template<typename T>
-		void writeBody(T&& _value, u_int _size = sizeof(T)) { writeBody(std::forward<T&>(_value), _size); }
+		void writeBackBody(T&& _value, u_int _size = sizeof(T)) { writeBackBody(std::forward<T&>(_value), _size); }
+
+		template<typename T>
+		void writeFrontBody(T& _value, u_int _size = sizeof(T)) { m_data.writeFront(_value, _size); }
+
+		template<typename T>
+		void writeFrontBody(T&& _value, u_int _size = sizeof(T)) { writeFrontBody(std::forward<T&>(_value), _size); }
 
 		u_int size() const { return m_data.size(); }
 
-		char* data() { return m_data.data(); }
+		char* data() const { return m_data.data(); }
 
 		PackageHeader header() const { return m_header; }
 

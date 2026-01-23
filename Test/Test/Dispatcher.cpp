@@ -2,21 +2,21 @@
 
 namespace Network
 {
-
-	void Dispatcher::sendMessage(int id, Message* msg, sockaddr_in addr)
+	Package Dispatcher::CreatePackage(size_t id, Message* msg)
 	{
 		Network::Package package = messageType[id]->Serialize(msg);
 		package.writeFrontBody(id);
 
-		manager.SendPackage(package, addr);
+		return package;
 	}
 
-	void Dispatcher::Update()
+	void Dispatcher::Dispatch(std::vector<std::pair<Address, Package>>& packages)
 	{
-		std::pair<sockaddr_in, Package> pair;
-		while (manager.Pull(pair))
+		while (packages.empty() == false)
 		{
-			Dispatch(pair.first, pair.second);
+			std::pair<Address, Package> pair = packages.back();
+			packages.pop_back();
+			Dispatch(pair);
 		}
 	}
 
@@ -28,18 +28,19 @@ namespace Network
 		messageType.clear();
 	}
 
-	void Dispatcher::Dispatch(sockaddr_in& addr, Package& package)
+	void Dispatcher::Dispatch(std::pair<Address, Package>& pair)
 	{
 		size_t id;
-		memcpy(package.data(), &id, sizeof(size_t));
+		memcpy(&id, pair.second.data(), sizeof(size_t));
 
 		if (id >= messageType.size())
 			return;
 
-		Message* msg = messageType[id]->Deserialize(package);
+		Message* msg = messageType[id]->Deserialize(pair.second);
 
-		messageType[id]->callback(msg);
+		if (messageType[id]->callback != nullptr)
+			messageType[id]->callback(pair.first, msg);
+
+		delete msg;
 	}
-
-
 }

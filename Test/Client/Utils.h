@@ -31,15 +31,23 @@ std::string GetMacAddress();
 
 namespace Network
 {
-	struct Address
-	{
-		char ip[23];
-		int port;
+    struct Address
+    {
+        char ip[23];
+        int port;
 
-		Address(sockaddr_in& addr);
+        Address() = default;
 
-		sockaddr_in ToSockAddrIn() const;
-	};
+        Address(const std::string& _ip, int _port) : port(_port)
+        {
+            memcpy(ip, _ip.c_str(), sizeof(ip) - 1);
+            ip[sizeof(ip) - 1] = '\0';
+        }
+
+        Address(sockaddr_in& addr);
+
+        sockaddr_in ToSockAddrIn() const;
+    };
 }
 
 bool operator==(const Network::Address& a, const Network::Address& b);

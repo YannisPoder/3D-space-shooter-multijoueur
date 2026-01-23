@@ -64,18 +64,20 @@ namespace Network
 		m_time = std::chrono::high_resolution_clock::now();
 	}
 
-	void Manager::Bind(sockaddr_in& addr)
+	void Manager::Bind(Address& addr)
 	{
-		if (bind(m_s, (sockaddr*)&addr, sizeof(addr)) != 0)
+		sockaddr_in sAddr = addr.ToSockAddrIn();
+		if (bind(m_s, (sockaddr*)&sAddr, sizeof(sAddr)) != 0)
 			throw std::runtime_error("Failed to bind socket");
 	}
 
-	bool Manager::SendPackage(Package& package, sockaddr_in& addr)
+	bool Manager::SendPackage(Package& package, Address& addr)
 	{
+		sockaddr_in sAddr = addr.ToSockAddrIn();
 		package.compile(m_id);
-		int value = sendto(m_s, package.data(), package.size(), 0, (sockaddr*)&addr, sizeof(addr));
+		int value = sendto(m_s, package.data(), package.size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
 		if ((package.header().flags & (byte)Package::FLAGS::QUESTION) != 0)
-			m_safePackageMap.insert({ package.header().packageID, SafePackage(addr, package, 0.f, 0) });
+			m_safePackageMap.insert({ package.header().packageID, SafePackage(sAddr, package, 0.f, 0) });
 
 		return value == package.size();
 	}
@@ -96,6 +98,8 @@ namespace Network
 		{
 			std::pair<sockaddr_in, char*> pair = newQueue.front();
 			newQueue.pop();
+
+			Address addr(pair.first);
 
 			Package package = Package::Parse(pair.second);
 
@@ -124,8 +128,8 @@ namespace Network
 			{
 				Package responsePackage;
 				responsePackage.writeHeader(Package::FLAGS::RESPONSE);
-				responsePackage.writeBody(package.header().packageID);
-				SendPackage(responsePackage, pair.first);
+				responsePackage.writeBackBody(package.header().packageID);
+				SendPackage(responsePackage, addr);
 			}
 
 			if ((package.header().flags & (byte)Package::FLAGS::RESPONSE) != 0)
@@ -137,14 +141,14 @@ namespace Network
 				m_safePackageMap.erase(id);
 			}
 			else
-				m_receivedPackageQueue.emplace(pair.first, package);
+				m_receivedPackageQueue.emplace(addr, package);
 		}
 
 		//Resend safe packages
 		ActualizeSafePackages(DeltaTime());
 	}
 
-	bool Manager::Pull(std::pair<sockaddr_in, Package>& out)
+	bool Manager::Pull(std::pair<Address, Package>& out)
 	{
 		if (m_receivedPackageQueue.empty())
 			return false;
@@ -163,16 +167,19 @@ namespace Network
 
 	void Manager::ActualizeSafePackages(float dt)
 	{
-		std::vector<u_int> toDelete;
+		std::vector<u_int> idToDelete;
 		for (auto& [id, package] : m_safePackageMap)
 		{
 			package.time += dt;
 			if (package.time > TIME_BETWEEN_SAFE_PACKAGE_SENDING)
 			{
 				if (package.nbrOfSend > MAX_SAFE_PACKAGE_SENDING)
-					toDelete.push_back(id);
+					idToDelete.push_back(id);
 				else
-					sendto(m_s, package.package.data(), package.package.size(), 0, (sockaddr*)&package.addr, sizeof(package.addr));
+				{
+					Address sAddr(package.addr);
+					sendto(m_s, package.package.data(), package.package.size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
+				}
 
 				package.time = 0.f;
 				package.nbrOfSend++;
@@ -180,7 +187,7 @@ namespace Network
 		}
 
 		// Delete too old package
-		for (u_int id : toDelete)
+		for (u_int id : idToDelete)
 			m_safePackageMap.erase(id);
 	}
 
