@@ -57,7 +57,6 @@ void App::OnStart()
 	m_serverAddr.sin_port = htons(1888);
 	m_isConnected = true;
 
-	//SendSpawnShipRequest();
 	Network::Package packet;
 	char buffer[1];
 	buffer[0] = (char)SpawnShipId;
@@ -108,7 +107,7 @@ void App::SendTransform(int packetId, cpu_transform transform)
 	scaBuffer[0] = (char)TransformationId;
 	scaBuffer[1] = (char)ScaleFlag;
 	memcpy(scaBuffer + 2, &sca, sizeof(XMFLOAT3));
-	packet.writeBody(scaBuffer, sizeof(scaBuffer));
+packet.writeBody(scaBuffer, sizeof(scaBuffer));
 	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
@@ -121,7 +120,16 @@ void App::SendMissile(int packetId, cpu_transform transform, int missileId)
 	switch (packetId)
 	{
 		case MissileSpawn:
-			break;
+		{
+			char spawnBuffer[2];
+			spawnBuffer[0] = (char)MissileId;
+			spawnBuffer[1] = (char)MissileSpawn;
+			packet.writeBody(spawnBuffer, sizeof(spawnBuffer));
+			packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+			if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
+				m_message += "\nFailed to send missile spawn to server ";
+			return;
+		}
 		case MissileUpdate:
 			break;
 		case MissileDestroy:
@@ -148,7 +156,7 @@ void App::SendMissile(int packetId, cpu_transform transform, int missileId)
 	XMFLOAT3 pos = transform.pos;
 	XMFLOAT3 sca = transform.sca;
 
-	char posBuffer[sizeof(XMFLOAT3) + 2];
+	char posBuffer[sizeof(XMFLOAT3) + 4];
 	posBuffer[0] = (char)MissileId;
 	posBuffer[1] = (char)packetId;
 	posBuffer[2] = (char)PositionFlag;
@@ -159,7 +167,7 @@ void App::SendMissile(int packetId, cpu_transform transform, int missileId)
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send missile update to server ";
 
-	char rotBuffer[sizeof(Rot) + 2];
+	char rotBuffer[sizeof(Rot) + 4];
 	rotBuffer[0] = (char)MissileId;
 	rotBuffer[1] = (char)packetId;
 	rotBuffer[2] = (char)RotationFlag;
@@ -170,7 +178,7 @@ void App::SendMissile(int packetId, cpu_transform transform, int missileId)
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_message += "\nFailed to send missile update to server ";
 
-	char scaBuffer[sizeof(XMFLOAT3) + 2];
+	char scaBuffer[sizeof(XMFLOAT3) + 4];
 	scaBuffer[0] = (char)MissileId;
 	scaBuffer[1] = (char)packetId;
 	scaBuffer[2] = (char)ScaleFlag;
@@ -182,23 +190,23 @@ void App::SendMissile(int packetId, cpu_transform transform, int missileId)
 		m_message += "\nFailed to send missile update to server ";
 }
 
-cpu_transform App::ToTransform(char* packetData, cpu_transform transform)
+cpu_transform App::ToTransform(char* packetData, cpu_transform transform, int flagOffset, int dataOffset)
 {
 	cpu_transform result = transform;
 
-	switch ((int)packetData[1])
+	switch ((int)packetData[flagOffset])
 	{
 	case PositionFlag:
 	{
 		XMFLOAT3 pos;
-		pos = *(XMFLOAT3*)(packetData + 2);
+		memcpy(&pos, packetData + dataOffset, sizeof(XMFLOAT3));
 		result.pos = pos;
 		break;
 	}
 	case RotationFlag:
 	{
 		Rot rot;
-		rot = *(Rot*)(packetData + 2);
+		memcpy(&rot, packetData + dataOffset, sizeof(Rot));
 		result.dir = rot.dir;
 		result.right = rot.right;
 		result.up = rot.up;
@@ -208,14 +216,13 @@ cpu_transform App::ToTransform(char* packetData, cpu_transform transform)
 	}
 	case ScaleFlag:
 	{
-		XMFLOAT3 scale = *(XMFLOAT3*)(packetData + 2);
+		XMFLOAT3 scale;
+		memcpy(&scale, packetData + dataOffset, sizeof(XMFLOAT3));
 		result.sca = scale;
 		break;
 	}
-	{
 	default:
 		break;
-	}
 	}
 	return result;
 }
@@ -249,7 +256,10 @@ void App::OnUpdate()
 		{
 			case TransformationId:
 			{
-				playerShip->GetEntity()->transform = ToTransform(received.second.data(), playerShip->GetEntity()->transform);				
+				int receivedPlayerId = (int)received.second.data()[2];
+				if (receivedPlayerId == m_playerManager.GetLocalPlayerId())
+					break;
+				playerShip->GetEntity()->transform = ToTransform(received.second.data(), playerShip->GetEntity()->transform, 1, 4);
 				break;
 			}
 			case MissileId:
@@ -258,26 +268,27 @@ void App::OnUpdate()
 				{
 					case MissileSpawn:
 					{
+						int missileId = (int)received.second.data()[2];
 						cpu_entity* missile = cpuEngine.CreateEntity();
 						missile->pMesh = &m_meshMissile;
 						missile->pMaterial = &m_materialMissile;
-						m_missiles[received.second.data()[2]] = missile;
+						m_missiles[missileId] = missile;
 						break;
 					}
 					case MissileUpdate:
 					{
-						int missileId = received.second.data()[2];
+						int missileId = (int)received.second.data()[3];
 						if (m_missiles.find(missileId) != m_missiles.end())
 						{
 							cpu_transform transform = m_missiles[missileId]->transform;
-							transform = ToTransform(received.second.data(), transform);
+							transform = ToTransform(received.second.data(), transform, 2, 4);
 							m_missiles[missileId]->transform = transform;
 						}
 						break;
 					}
 					case MissileDestroy:
 					{
-						int missileId = received.second.data()[2];
+						int missileId = (int)received.second.data()[2];
 						if (m_missiles.find(missileId) != m_missiles.end())
 						{
 							cpuEngine.Release(m_missiles[missileId]);
@@ -285,12 +296,13 @@ void App::OnUpdate()
 						}
 						break;
 					}
-				default:
-					break;
+					default:
+						break;
 				}
+				break;
 			}
-		default:
-			break;
+			default:
+				break;
 		}
 
 		playerShip->AnchorCamera();

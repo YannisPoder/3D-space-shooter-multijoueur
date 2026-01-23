@@ -27,7 +27,7 @@ public:
 
 	void SendTransform(int packetId, cpu_transform transform);
 	void SendMissile(int packetId, cpu_transform transform, int missileId);
-	cpu_transform ToTransform(char* packetData, cpu_transform transform);
+	cpu_transform ToTransform(char* packetData, cpu_transform transform, int flagOffset, int dataOffset);
 
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);
