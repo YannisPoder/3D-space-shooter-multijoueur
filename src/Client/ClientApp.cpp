@@ -52,8 +52,8 @@ void App::SendTransformUpdate()
 	char buffer[sizeof(cpu_transform)+1];
 	buffer[0] = (char)TransformationId;
 	memcpy(buffer + 1, &playerShip->GetEntity()->transform, sizeof(cpu_transform));
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
 }
@@ -64,8 +64,8 @@ void App::SendSpawnMissile()
 	Network::Package packet;
 	char buffer[1];
 	buffer[0] = (char)MissileSpawnId;
-	packet.writeBody(buffer, sizeof(buffer));
-	packet.writeHeader(Network::Package::FLAGS::UNSAFE);
+	packet.WriteBody(buffer, sizeof(buffer));
+	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
 	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
 		m_isConnected = false;
 }
@@ -95,23 +95,23 @@ void App::OnUpdate()
 	std::pair<sockaddr_in, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{
-		switch (received.second.data()[0])
+		switch (received.second.Data()[0])
 		{
 			case TransformationId:
 			{
-				cpu_transform newTransform = *(cpu_transform*)(received.second.data() + 1);
+				cpu_transform newTransform = *(cpu_transform*)(received.second.Data() + 1);
 				playerShip->GetEntity()->transform = newTransform;
 				break;
 			}
 			case MissileUpdateId:
 			{
-				if (!m_missiles.contains(received.second.data()[1]))
+				if (!m_missiles.contains(received.second.Data()[1]))
 				{
-					m_missiles[received.second.data()[1]] = cpuEngine.CreateEntity();
-					m_missiles[received.second.data()[1]]->pMesh = &m_meshMissile;
-					m_missiles[received.second.data()[1]]->pMaterial = &m_materialMissile;
+					m_missiles[received.second.Data()[1]] = cpuEngine.CreateEntity();
+					m_missiles[received.second.Data()[1]]->pMesh = &m_meshMissile;
+					m_missiles[received.second.Data()[1]]->pMaterial = &m_materialMissile;
 				}				
-				m_missiles[received.second.data()[1]]->transform = *(cpu_transform*)(received.second.data() + 2);
+				m_missiles[received.second.Data()[1]]->transform = *(cpu_transform*)(received.second.Data() + 2);
 			}
 		default:
 			break;

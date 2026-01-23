@@ -38,6 +38,8 @@ namespace Network
 
 		bool Pull(std::pair<Address, Package>& out);
 
+		u_int GetId() { return m_id; }
+
 		~Manager();
 
 	private:
@@ -57,6 +59,7 @@ namespace Network
 		std::unordered_map<u_int, SafePackage> m_safePackageMap;
 		std::queue<std::pair<Address, Package>> m_receivedPackageQueue;
 
+		WSADATA m_data;
 		HANDLE m_hwnd = INVALID_HANDLE_VALUE;
 		ReceiveQueue m_receiveQueue;
 		CRITICAL_SECTION m_cs;

@@ -64,9 +64,23 @@ namespace Network
 		template<typename T>
 		bool writeFront(T&& value, u_int size = sizeof(T)) { return writeFront(std::forward<T&>(value), size); }
 
+		template<typename T>
+		T read(u_int start, u_int size = sizeof(T))
+		{
+			if (start + size > m_size)
+				throw std::runtime_error("Index out of range.");
+
+			T value;
+			memcpy(&value, m_data + start, size);
+
+			return value;
+		}
+
 		void shrinkToFit();
 
 		void reserve(u_int _capacity);
+
+		void clear();
 
 		u_int size() const { return m_size; }
 

@@ -40,7 +40,7 @@ namespace Network
 	{
 		virtual Package Serialize(Message* msg) = 0;
 		virtual Message* Deserialize(Package& package) = 0;
-		virtual MessageId id() const = 0;
+		virtual MessageId Id() const = 0;
 	};
 
 	template<typename Derived>
@@ -48,7 +48,7 @@ namespace Network
 	{
 		static consteval MessageId StaticId() { return hash(type_name<Derived>()); }
 
-		MessageId id() const override { return StaticId(); }
+		MessageId Id() const override { return StaticId(); }
 	};
 
 	class Dispatcher
@@ -63,7 +63,7 @@ namespace Network
 			factory.message = new M();
 			factory.callback = fct;
 
-			messageType.emplace(factory.message->id(), factory);
+			messageType.emplace(factory.message->Id(), factory);
 		}
 
 		template<typename M>

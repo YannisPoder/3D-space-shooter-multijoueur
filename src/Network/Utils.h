@@ -25,7 +25,7 @@
 using u_int = unsigned int;
 using u_int8 = unsigned char;
 
-u_int crc32(const char* data, size_t length);
+u_int Crc32(const char* data, size_t length);
 
 std::string GetMacAddress();
 

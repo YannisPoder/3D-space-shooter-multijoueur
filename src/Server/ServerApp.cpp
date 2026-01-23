@@ -73,16 +73,16 @@ void App::OnUpdate()
 	std::pair<sockaddr_in, Network::Package> received;
 	while (m_networkManager->Pull(received))
 	{			
-		uint32_t playerId = received.second.header().clientID;
+		uint32_t playerId = received.second.Header().clientID;
 		m_players[playerId].addr = received.first;
 		if (m_players[playerId].ship == nullptr)
 			m_players[playerId].ship = new PlayerShip(playerId);
 
-		switch ((int)received.second.data()[0])
+		switch ((int)received.second.Data()[0])
 		{
 			case TransformationId:
 			{
-				cpu_transform newTransform = *(cpu_transform*)(received.second.data() + 1);
+				cpu_transform newTransform = *(cpu_transform*)(received.second.Data() + 1);
 				m_players[playerId].ship->m_entity->transform = newTransform;
 				m_message = "Player " + std::to_string(playerId) + " transform updated.";
 
@@ -92,8 +92,8 @@ void App::OnUpdate()
 				buffer[0] = (char)TransformationId;
 				memcpy(buffer + 1, &m_players[playerId].ship->GetEntity()->transform, sizeof(cpu_transform));
 				m_localAddr = m_players[playerId].addr;
-				trans.writeBody(m_players[playerId].ship->GetTransform());
-				trans.writeHeader(Network::Package::FLAGS::UNSAFE);
+				trans.WriteBody(m_players[playerId].ship->GetTransform());
+				trans.WriteHeader(Network::Package::FLAGS::UNSAFE);
 				if (m_networkManager->SendPackage(trans, m_localAddr) == false)
 					m_message += "\nFailed to send transform update to player " + std::to_string(playerId);
 				break;
@@ -126,8 +126,8 @@ void App::OnUpdate()
 			buffer[0] = (char)MissileUpdateId;
 			buffer[1] = (char)i; // Use index as missile ID
 			memcpy(buffer + 2, m_missiles[i], sizeof(cpu_transform));
-			missileUpdate.writeBody(buffer, sizeof(buffer));
-			missileUpdate.writeHeader(Network::Package::FLAGS::UNSAFE);
+			missileUpdate.WriteBody(buffer, sizeof(buffer));
+			missileUpdate.WriteHeader(Network::Package::FLAGS::UNSAFE);
 			m_localAddr = playerData.addr;
 			if (m_networkManager->SendPackage(missileUpdate, m_localAddr) == false)
 				m_message += "\nFailed to send missile update to player " + std::to_string(id);

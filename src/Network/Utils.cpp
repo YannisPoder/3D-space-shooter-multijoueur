@@ -22,7 +22,7 @@ std::string GetMacAddress()
 }
 
 
-u_int crc32(const char* data, size_t length)
+u_int Crc32(const char* data, size_t length)
 {
 	static u_int table[256];
 	static bool initialized = false;

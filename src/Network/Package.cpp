@@ -14,12 +14,12 @@ namespace Network
 		m_header = _package.m_header;
 	}
 
-	void Package::writeHeader(byte _flags)
+	void Package::WriteHeader(byte _flags)
 	{
 		m_header.flags = _flags;
 	}
 
-	void Package::compile(u_int _id)
+	void Package::Compile(u_int _id)
 	{
 		m_header.packageID = ++PackageHeader::ID;
 		m_header.clientID = _id;
@@ -35,7 +35,7 @@ namespace Network
 		COPY_N_PROGRESS_DEST(altData, &m_header.bodySize, sizeof(u_int))
 		m_data.writeFront(data, PACKAGE_HEADER_SIZE - 8);
 
-		m_header.checksum = crc32(m_data.data(), m_data.size());
+		m_header.checksum = Crc32(m_data.data(), m_data.size());
 		m_data.writeFront(m_header.checksum);
 		m_data.writeFront(m_header.magicNumber);
 	}
@@ -43,12 +43,12 @@ namespace Network
 	Package Package::Parse(char* _data)
 	{
 		Package package;
-		package.m_header = PackageHeader::parse(_data);
-		package.writeBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
+		package.m_header = PackageHeader::Parse(_data);
+		package.WriteBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
 		return package;
 	}
 
-	Package::PackageHeader Package::PackageHeader::parse(char* _data)
+	Package::PackageHeader Package::PackageHeader::Parse(char* _data)
 	{
 		PackageHeader header;
 		char* buf = _data;
