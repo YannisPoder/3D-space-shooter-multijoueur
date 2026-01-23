@@ -128,7 +128,7 @@ namespace Network
 			{
 				Package responsePackage;
 				responsePackage.writeHeader(Package::FLAGS::RESPONSE);
-				responsePackage.writeBackBody(package.header().packageID);
+				responsePackage.writeBody(package.header().packageID);
 				SendPackage(responsePackage, addr);
 			}
 

@@ -43,7 +43,7 @@ namespace Network
 	{
 		Package package;
 		package.m_header = PackageHeader::parse(_data);
-		package.writeBackBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
+		package.writeBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
 		return package;
 	}
 

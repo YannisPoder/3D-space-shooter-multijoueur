@@ -1,14 +1,14 @@
 #include <iostream>
 #include "Network.h"
 
-struct TextMessage : Network::Message
+struct TextMessage : Network::MessageBase<TextMessage>
 {
 	char buffer[15] = "Message test.";
 
 	Network::Package Serialize(Network::Message* msg) override
 	{
 		Network::Package package;
-		package.writeBackBody(buffer, 15);
+		package.writeBody(buffer, 15);
 		package.writeHeader(Network::Package::FLAGS::QUESTION);
 
 		return std::move(package);
@@ -39,7 +39,7 @@ int main()
 	{
 		manager.Update();
 		TextMessage msg;
-		Network::Package package = dispatcher.CreatePackage(0, &msg);
+		Network::Package package = dispatcher.CreatePackage(&msg);
 		manager.SendPackage(package, sendAddr);
 	}
 
