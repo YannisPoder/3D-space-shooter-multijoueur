@@ -21,6 +21,7 @@ namespace Network
 
 	void Package::compile(u_int _id)
 	{
+		m_header.packageID = ++PackageHeader::ID;
 		m_header.clientID = _id;
 		m_header.bodySize = m_data.size();
 		m_data.reserve(PACKAGE_BODY_SIZE + PACKAGE_HEADER_SIZE);

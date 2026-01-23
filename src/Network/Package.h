@@ -21,7 +21,7 @@ namespace Network
 			u_int magicNumber = MAGIC_NUMBER;
 			u_int checksum = 0;
 			u_int clientID = 0;
-			u_int packageID = ++ID;
+			u_int packageID = 0;
 			byte flags = 0;
 			u_int bodySize = 0;
 
