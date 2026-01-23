@@ -25,9 +25,13 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
-	void SendTransform(int packetId, cpu_transform transform);
-	void SendMissile(int packetId, cpu_transform transform, int missileId);
-	cpu_transform ToTransform(char* packetData, cpu_transform transform, int flagOffset, int dataOffset);
+	void SendTransform(int transformFlag, cpu_transform transform, int entityId);
+	void SendSpawn(int spawnId, int entityId);
+	void SendDelete(int deleteId, int entityId);
+	void ReceiveTransform(char* packetReceived);
+	void ReceiveSpawn(char* packetReceived);
+	void ReceiveDelete(char* packetReceived);
+	cpu_transform ToTransform(char* packetData, cpu_transform transform);
 
 	static void MissileShader(cpu_ps_io& io);
 	static void MyPixelShader(cpu_ps_io& io);

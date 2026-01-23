@@ -12,6 +12,7 @@ public:
 	~Ship();
 
 	uint32_t GetPlayerId() const { return m_playerId; }
+	void SetPlayerId(uint32_t playerId) { m_playerId = playerId; }
 
 	void Forward(float deltaTime);
 	void Backward(float deltaTime);

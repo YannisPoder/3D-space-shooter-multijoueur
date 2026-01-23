@@ -35,10 +35,16 @@ public:
 	void OnExit();
 	void OnRender(int pass);
 
+	void SendTransform(int transformFlag, cpu_transform transform, int entityId);
+	void SendSpawn(int spawnId, int entityId);
+	void SendDelete(int deleteId, int entityId);
+	void ReceiveTransform(char* packetReceived);
+	void ReceiveSpawn(char* packetReceived);
+	void ReceiveDelete(char* packetReceived);
+
 	bool IsPlayerNear(XMFLOAT3& position, float range);
 	void SpawnPlayer(uint32_t playerId, sockaddr_in& addr);
-	void SendTransform(int packetId, cpu_transform transform, int playerId);
-	void SendMissile(int packetId, int missileId, cpu_transform transform);
+	
 	cpu_transform ToTransform(char* packetData, cpu_transform transform);
 	void UpdatePlayerTransforms(int playerId);
 	void UpdateMissiles();
