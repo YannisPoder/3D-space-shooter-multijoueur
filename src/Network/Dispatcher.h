@@ -21,9 +21,11 @@ consteval std::string_view type_name() {
 #endif
 }
 
-consteval std::uint64_t hash(std::string_view s) {
+consteval std::uint64_t hash(std::string_view s) 
+{
 	std::uint64_t h = 14695981039346656037ull;
-	for (char c : s) {
+	for (char c : s) 
+	{
 		h ^= static_cast<std::uint64_t>(c);
 		h *= 1099511628211ull;
 	}
@@ -44,15 +46,9 @@ namespace Network
 	template<typename Derived>
 	struct MessageBase : Message
 	{
-		static consteval MessageId StaticId()
-		{
-			return hash(type_name<Derived>());
-		}
+		static consteval MessageId StaticId() { return hash(type_name<Derived>()); }
 
-		MessageId id() const override
-		{
-			return StaticId();
-		}
+		MessageId id() const override { return StaticId(); }
 	};
 
 	class Dispatcher
@@ -81,8 +77,8 @@ namespace Network
 			return package;
 		}
 
-		void Dispatch(std::vector<std::pair<Address, Package>>& packages);
 		void Dispatch(std::pair<Address, Package>& pair);
+		void Dispatch(std::vector<std::pair<Address, Package>>& packages);
 
 		~Dispatcher();
 
