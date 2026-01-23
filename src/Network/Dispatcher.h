@@ -38,17 +38,17 @@ namespace Network
 
 	struct Message
 	{
-		virtual Package Serialize(Message* _msg) = 0;
-		virtual Message* Deserialize(Package& _package) = 0;
-		virtual MessageId Id() const = 0;
+		[[nodiscard]] virtual Package Serialize(Message* _msg) = 0;
+		[[nodiscard]] virtual Message* Deserialize(Package& _package) = 0;
+		[[nodiscard]] virtual MessageId Id() const = 0;
 	};
 
 	template<typename Derived>
 	struct MessageBase : Message
 	{
-		static consteval MessageId StaticId() { return hash(type_name<Derived>()); }
+		[[nodiscard]] static consteval MessageId StaticId() { return hash(type_name<Derived>()); }
 
-		MessageId Id() const override { return StaticId(); }
+		[[nodiscard]] MessageId Id() const override { return StaticId(); }
 	};
 
 	class Dispatcher
@@ -67,7 +67,7 @@ namespace Network
 		}
 
 		template<typename M>
-		Package CreatePackage(M* _msg)
+		[[nodiscard]] Package CreatePackage(M* _msg)
 		{
 			static_assert(std::is_base_of<Message, M>::value, "M should derived from Message");
 

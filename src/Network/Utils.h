@@ -25,9 +25,9 @@
 using u_int = unsigned int;
 using u_int8 = unsigned char;
 
-u_int Crc32(const char* _data, size_t _length);
+[[nodiscard]] u_int Crc32(const char* _data, size_t _length);
 
-std::string GetMacAddress();
+[[nodiscard]] std::string GetMacAddress();
 
 namespace Network
 {
@@ -46,7 +46,7 @@ namespace Network
 
         Address(sockaddr_in& _addr);
 
-        sockaddr_in ToSockAddrIn() const;
+        [[nodiscard]] sockaddr_in ToSockAddrIn() const;
     };
 }
 

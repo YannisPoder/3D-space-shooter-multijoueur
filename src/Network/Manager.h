@@ -38,7 +38,7 @@ namespace Network
 
 		bool Pull(std::pair<Address, Package>& _out);
 
-		u_int GetId() { return m_id; }
+		[[nodiscard]] u_int GetId() { return m_id; }
 
 		~Manager();
 

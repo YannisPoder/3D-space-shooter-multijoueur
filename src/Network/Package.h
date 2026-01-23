@@ -26,7 +26,7 @@ namespace Network
 			u_int bodySize = 0;
 
 		private:
-			static PackageHeader Parse(char* _data);
+			[[nodiscard]] static PackageHeader Parse(char* _data);
 
 			static inline u_int ID = 0;
 			friend class Network::Package;
@@ -52,13 +52,13 @@ namespace Network
 
 		void Clear() { m_data.clear(); }
 
-		u_int Size() const { return m_data.size(); }
+		[[nodiscard]] u_int Size() const { return m_data.size(); }
 
-		char* Data() const { return m_data.data(); }
+		[[nodiscard]] char* Data() const { return m_data.data(); }
 
-		PackageHeader Header() const { return m_header; }
+		[[nodiscard]] PackageHeader Header() const { return m_header; }
 
-		static Package Parse(char* _data);
+		[[nodiscard]] static Package Parse(char* _data);
 
 	private:
 		void Compile(u_int _id);

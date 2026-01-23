@@ -65,7 +65,7 @@ namespace Network
 		bool writeFront(T&& _value, u_int _size = sizeof(T)) { return writeFront(std::forward<T&>(_value), _size); }
 
 		template<typename T>
-		T read(u_int _start, u_int _size = sizeof(T))
+		[[nodiscard]] T read(u_int _start, u_int _size = sizeof(T))
 		{
 			if (_start + _size > m_size)
 				throw std::runtime_error("Index out of range.");
@@ -82,11 +82,11 @@ namespace Network
 
 		void clear();
 
-		u_int size() const { return m_size; }
+		[[nodiscard]] u_int size() const { return m_size; }
 
-		u_int capacity() const { return m_capacity; }
+		[[nodiscard]] u_int capacity() const { return m_capacity; }
 
-		char* data() const { return m_data; }
+		[[nodiscard]] char* data() const { return m_data; }
 
 		~ByteArray();
 

@@ -32,7 +32,8 @@ namespace Network
 		if (s_created)
 			throw std::logic_error("Manager already created");
 
-		WSAStartup(MAKEWORD(2, 2), &m_data);
+		if (WSAStartup(MAKEWORD(2, 2), &m_data) != 0)
+			throw std::runtime_error("Failed to initialize library");
 
 		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 		if (m_s == INVALID_SOCKET)
