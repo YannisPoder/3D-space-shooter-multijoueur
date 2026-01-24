@@ -3,12 +3,12 @@
 namespace Network
 {
 
-	DWORD WINAPI Receive(LPVOID ptr)
+	DWORD WINAPI Receive(LPVOID _ptr)
 	{
-		if (ptr == nullptr)
+		if (_ptr == nullptr)
 			return 0;
 
-		ReceiveQueue* newPtr = (ReceiveQueue*)ptr;
+		ReceiveQueue* newPtr = (ReceiveQueue*)_ptr;
 
 		char* receive = new char[PACKAGE_SIZE];
 		while (true)
@@ -32,7 +32,8 @@ namespace Network
 		if (s_created)
 			throw std::logic_error("Manager already created");
 
-		WSAStartup(MAKEWORD(2, 2), &m_data);
+		if (WSAStartup(MAKEWORD(2, 2), &m_data) != 0)
+			throw std::runtime_error("Failed to initialize library");
 
 		m_s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 		if (m_s == INVALID_SOCKET)
@@ -63,9 +64,9 @@ namespace Network
 		m_time = std::chrono::high_resolution_clock::now();
 	}
 
-	void Manager::Bind(Address& addr)
+	void Manager::Bind(Address& _addr)
 	{
-		sockaddr_in sAddr = addr.ToSockAddrIn();
+		sockaddr_in sAddr = _addr.ToSockAddrIn();
 		if (bind(m_s, (sockaddr*)&sAddr, sizeof(sAddr)) != 0)
 			throw std::runtime_error("Failed to bind socket");
 	}
@@ -147,22 +148,22 @@ namespace Network
 		ActualizeSafePackages(DeltaTime());
 	}
 
-	bool Manager::Pull(std::pair<Address, Package>& out)
+	bool Manager::Pull(std::pair<Address, Package>& _out)
 	{
 		if (m_receivedPackageQueue.empty())
 			return false;
 
-		out = m_receivedPackageQueue.front();
+		_out = m_receivedPackageQueue.front();
 		m_receivedPackageQueue.pop();
 		return true;
 	}
 
-	void Manager::ActualizeSafePackages(float dt)
+	void Manager::ActualizeSafePackages(float _dt)
 	{
 		std::vector<u_int> idToDelete;
 		for (auto& [id, package] : m_safePackageMap)
 		{
-			package.time += dt;
+			package.time += _dt;
 			if (package.time > TIME_BETWEEN_SAFE_PACKAGE_SENDING)
 			{
 				if (package.nbrOfSend > MAX_SAFE_PACKAGE_SENDING)

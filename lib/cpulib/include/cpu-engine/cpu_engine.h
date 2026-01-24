@@ -26,7 +26,10 @@ public:
 	int NextTile() { return m_nextTile.Add(1); }
 	void GetParticleRange(int& min, int& max, int iTile);
 	cpu_stats* GetStats() { return &m_stats; }
+	void EnableRender(bool enabled = true) { m_renderEnabled = enabled; }
+	void EnableBoxRender(bool enabled = true) { m_renderBoxEnabled = enabled; }
 
+	void ClearManagers();
 	template <typename T>
 	cpu_fsm<T>* CreateFSM(T* pInstance);
 	cpu_entity* CreateEntity();
@@ -41,6 +44,7 @@ public:
 	cpu_rt* Release(cpu_rt* pRT);
 
 	void SetCursor(cpu_texture* pTexture);
+	void SetCursor(XMFLOAT2& pt);
 	void GetCursor(XMFLOAT2& pt);
 	void GetCameraRay(cpu_ray& out, XMFLOAT2& pt);
 	void GetCursorRay(cpu_ray& out);
@@ -76,8 +80,20 @@ private:
 	void OnExit() {}
 	void OnRender(int pass) {}
 
+public:
+	// Style
+	bool m_amigaStyle;
+	int m_clear;
+	XMFLOAT3 m_clearColor;
+	XMFLOAT3 m_groundColor;
+	XMFLOAT3 m_skyColor;	
+
 private:
 	inline static cpu_engine* s_pEngine;
+
+	// Options
+	bool m_renderEnabled;
+	bool m_renderBoxEnabled;
 
 	// Window
 	cpu_window m_window;
@@ -88,13 +104,6 @@ private:
 	// Camera
 	cpu_camera m_camera;
 	
-	// Style
-	bool m_amigaStyle;
-	int m_clear;
-	XMFLOAT3 m_clearColor;
-	XMFLOAT3 m_groundColor;
-	XMFLOAT3 m_skyColor;
-
 	// Tile
 	int m_tileWidth;
 	int m_tileHeight;
@@ -103,6 +112,9 @@ private:
 	int m_tileCount;
 	std::vector<cpu_tile> m_tiles;
 	cpu_atomic<int> m_nextTile;
+
+	// Mesh
+	cpu_mesh m_meshBox;
 
 	// Jobs
 	int m_threadCount;

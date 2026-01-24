@@ -25,9 +25,9 @@
 using u_int = unsigned int;
 using u_int8 = unsigned char;
 
-u_int Crc32(const char* data, size_t length);
+[[nodiscard]] u_int Crc32(const char* _data, size_t _length);
 
-std::string GetMacAddress();
+[[nodiscard]] std::string GetMacAddress();
 
 namespace Network
 {
@@ -44,12 +44,12 @@ namespace Network
             ip[sizeof(ip) - 1] = '\0';
         }
 
-        Address(sockaddr_in& addr);
+        Address(sockaddr_in& _addr);
 
-        sockaddr_in ToSockAddrIn() const;
+        [[nodiscard]] sockaddr_in ToSockAddrIn() const;
     };
 }
 
-bool operator==(const Network::Address& a, const Network::Address& b);
+bool operator==(const Network::Address& _a, const Network::Address& _b);
 
-bool operator==(const sockaddr_in& a, const sockaddr_in& b);
+bool operator==(const sockaddr_in& _a, const sockaddr_in& _b);
