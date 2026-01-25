@@ -1,288 +1,356 @@
 #include "pch.h"
-#include "Network.h"
+#include "ClientApp.h"
 #include <iostream>
 
-enum PacketId
+static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
-	TransformationId = 0,
-	SpawnShipId = 1,
-	DeleteShipId = 2,
-	SpawnMissileId = 3,
-	DeleteMissileId = 4
-};
+    App::GetInstance().OnShipTransform(addr, msg);
+}
 
-enum TransformFlags
+static void OnMissileTransformCallback(Network::Address addr, Network::Message* msg)
 {
-	MissileFlag = 0,
-	ShipFlag = 1
-};
+    App::GetInstance().OnMissileTransform(addr, msg);
+}
+
+static void OnSpawnShipCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnSpawnShip(addr, msg);
+}
+
+static void OnSpawnMissileCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnSpawnMissile(addr, msg);
+}
+
+static void OnDeleteShipCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnDeleteShip(addr, msg);
+}
+
+static void OnDeleteMissileCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnDeleteMissile(addr, msg);
+}
 
 App::App()
 {
-	s_pApp = this;
-	CPU_CALLBACK_START(OnStart);
-	CPU_CALLBACK_UPDATE(OnUpdate);
-	CPU_CALLBACK_EXIT(OnExit);
-	CPU_CALLBACK_RENDER(OnRender);
+    s_pApp = this;
+    CPU_CALLBACK_START(OnStart);
+    CPU_CALLBACK_UPDATE(OnUpdate);
+    CPU_CALLBACK_EXIT(OnExit);
+    CPU_CALLBACK_RENDER(OnRender);
 }
 
-App::~App() { delete m_networkManager; }
+App::~App()
+{
+    delete m_dispatcher;
+    delete m_networkManager;
+}
 
 void App::OnStart()
 {
-	m_font.Create(12);
-	m_meshMissile.CreateSphere(0.5f);
-	m_materialMissile.ps = MissileShader;
-	m_missileSpeed = 10.0f;
-	cpuEngine.GetCamera()->transform.pos.z = -5.0f;
+    m_font.Create(12);
+    
+    m_meshMissile.CreateSphere(0.5f);
+    m_materialMissile.ps = MissileShader;
+    
+    cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
-	WSAStartup(MAKEWORD(2, 2), &m_wsaData);
-	m_networkManager = new Network::Manager();	
+    WSAStartup(MAKEWORD(2, 2), &m_wsaData);
+    m_networkManager = new Network::Manager();
+    m_dispatcher = new Network::Dispatcher();
 
-	m_serverAddr = Network::Address("127.0.0.1", 1888);
-	m_isConnected = true;
+    m_dispatcher->RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
+    m_dispatcher->RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
+    m_dispatcher->RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
+    m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
+    m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
+    m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 
-	Network::Package packet;
-	char buffer[sizeof(SpawnShipId)];
-	buffer[0] = (char)SpawnShipId;
-	packet.WriteBody(buffer, sizeof(buffer));
-	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
-	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
-	{
-		m_isConnected = false;
-		return;
-	}
-	
-	m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
-	playerShip = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    m_serverAddr = Network::Address("127.0.0.1", 1888);
 
-	playerShip->AnchorCamera();
+    SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
+    m_playerManager.SetSpawnZone(zone);
+    m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
+
+    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    Ship* localShip = localPlayer->SpawnShip(zone);
+
+    if (localShip != nullptr)
+    {
+        localShip->AnchorCamera();
+        m_isConnected = true;
+
+        SpawnShipMessage spawnMsg;
+        spawnMsg.entityId = m_playerManager.GetLocalPlayerId();
+        spawnMsg.posX = localShip->GetPosition().x;
+        spawnMsg.posY = localShip->GetPosition().y;
+        spawnMsg.posZ = localShip->GetPosition().z;
+        XMFLOAT4 rot = localShip->GetRotation();
+        spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
+        spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
+
+        Network::Package packet = m_dispatcher->CreatePackage(&spawnMsg);
+        if (!m_networkManager->SendPackage(packet, m_serverAddr))
+        {
+            m_isConnected = false;
+            m_message = "Failed to connect to server.";
+        }
+    }
 }
-
-void App::SendSpawn(int spawnId, uint32_t entityId)
-{
-	if (!m_isConnected) return;
-
-	Network::Package packet;
-
-	//char buffer[sizeof(int) + sizeof(uint32_t)];
-	//memcpy(buffer, &spawnId, sizeof(int));
-	//memcpy(buffer + sizeof(int), &entityId, sizeof(uint32_t));
-	packet.WriteBody(spawnId);
-	packet.WriteBody(entityId);
-	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
-
-	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
-		m_message += "\nFailed to send spawn to server.";
-}
-
-void App::SendDelete(int deleteId, uint32_t entityId)
-{
-	if (!m_isConnected) return;
-	Network::Package packet;
-	char buffer[sizeof(int) + sizeof(uint32_t)];
-	char* altBuffer = buffer;
-	COPY_N_PROGRESS_DEST(altBuffer, &deleteId, sizeof(int));
-	COPY_N_PROGRESS_DEST(altBuffer, &entityId, sizeof(uint32_t));
-
-	packet.WriteBody(buffer, sizeof(buffer));
-	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
-	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
-		m_message += "\nFailed to send delete to server.";
-}
-
-void App::SendTransform(int transformFlag, cpu_transform transform, uint32_t id)
-{
-	if (!m_isConnected) return;
-
-	Rot rot = {};
-	rot.dir = transform.dir;
-	rot.right = transform.right;
-	rot.up = transform.up;
-	rot.quat = transform.quat;
-	rot.rot = transform.rot;
-	XMFLOAT3 pos = transform.pos;
-	XMFLOAT3 sca = transform.sca;
-
-	Network::Package packet;
-
-	char buffer[2 * sizeof(XMFLOAT3) + sizeof(Rot) + sizeof(TransformationId) + sizeof(int) + sizeof(uint32_t)];	
-	buffer[0] = (char)TransformationId;
-	char* altBuffer = buffer + 1;
-	COPY_N_PROGRESS_DEST(altBuffer, &transformFlag, sizeof(int))
-	COPY_N_PROGRESS_DEST(altBuffer, &id, sizeof(uint32_t))
-	COPY_N_PROGRESS_DEST(altBuffer, &pos, sizeof(XMFLOAT3))
-	COPY_N_PROGRESS_DEST(altBuffer, &sca, sizeof(XMFLOAT3))
-	COPY_N_PROGRESS_DEST(altBuffer, &rot, sizeof(Rot))
-
-	packet.WriteBody(buffer, sizeof(buffer));
-	packet.WriteHeader(Network::Package::FLAGS::UNSAFE);
-	if (m_networkManager->SendPackage(packet, m_serverAddr) == false)
-		m_message += "\nFailed to send transform to server.";
-}
-
-void App::ReceiveTransform(Network::Package package)
-{
-	package.Data();
-	char* packetReceived = package.Data();
-	if (packetReceived[0] != TransformationId)
-		return;
-
-	cpu_transform transform;
-	transform = ToTransform(packetReceived, transform);
-
-	switch (packetReceived[sizeof(TransformationId)])
-	{
-		case ShipFlag:
-		{
-			uint32_t receivedPlayerId = (uint32_t)packetReceived[2];
-			if (m_ships.find(receivedPlayerId) != m_ships.end())
-			{
-				m_ships[receivedPlayerId]->GetEntity()->transform = transform;
-			}
-			break;
-		}
-		case MissileFlag:
-		{
-			uint32_t missileId = (uint32_t)packetReceived[3];
-			if (m_missiles.find(missileId) != m_missiles.end())
-			{
-				m_missiles[missileId]->transform = transform;
-			}
-			break;
-		}
-		default:
-			break;
-	}
-}
-
-void App::ReceiveSpawn(Network::Package package)
-{
-	char* packetReceived = package.Data();
-	int spawnId = (int)packetReceived[0];
-	uint32_t entityId = (uint32_t)packetReceived[sizeof(int)];
-	switch (spawnId)
-	{
-		case SpawnShipId:
-		{
-			Ship* newShip = m_playerManager.CreatePlayer(entityId);
-			m_ships[entityId] = newShip;
-			break;
-		}
-		case SpawnMissileId:
-		{
-			m_message += "\nMissile spawned with ID: " + CPU_STR(entityId);
-			cpu_entity* missileEntity = cpuEngine.CreateEntity();
-			missileEntity->pMesh = &m_meshMissile;
-			missileEntity->pMaterial = &m_materialMissile;
-			m_missiles[entityId] = missileEntity;
-			break;
-		}		
-		default:
-			break;
-	}
-}
-
-void App::ReceiveDelete(Network::Package package)
-{
-	char* packetReceived = package.Data();
-	int deleteId = (int)packetReceived[0];
-	uint32_t entityId = (uint32_t)packetReceived[sizeof(int)];
-
-	switch (deleteId)
-	{
-		case DeleteShipId:
-		{
-			if (m_ships.find(entityId) != m_ships.end())
-			{
-				delete m_ships[entityId];
-				m_ships.erase(entityId);
-			}
-			break;
-		}
-		case DeleteMissileId:
-		{
-			if (m_missiles.find(entityId) != m_missiles.end())
-			{
-				cpuEngine.Release(m_missiles[entityId]);
-				m_missiles.erase(entityId);
-			}
-			break;
-		}		
-		default:
-			break;
-	}
-}
-
-cpu_transform App::ToTransform(char* packetData, cpu_transform transform)
-{
-	cpu_transform result = transform;
-
-	if ((int)packetData[0]!=TransformationId)
-	{
-		return {};
-	}
-
-	memcpy(&result.pos, packetData + 3, sizeof(XMFLOAT3));
-	memcpy(&result.sca, packetData + 3 + sizeof(XMFLOAT3), sizeof(XMFLOAT3));
-	memcpy(&result.dir, packetData + 3 + 2 * sizeof(XMFLOAT3), sizeof(Rot));
-
-	return result;
-}
-
-void App::MissileShader(cpu_ps_io& io) { io.color.x = io.p.color.x; }
 
 void App::OnUpdate()
 {
-	float dt = cpuTime.delta;
-	if (m_networkManager) m_networkManager->Update();
+    float dt = cpuTime.delta;
+    
+    if (m_networkManager) 
+        m_networkManager->Update();
 
-	XMFLOAT2 mousePos;
-	cpuEngine.GetCursor(mousePos);
-	playerShip->AddYPR((mousePos.x - pt.x) * 0.01f, (mousePos.y - pt.y) * 0.01f, 0.0f);
+    Ship* localShip = m_playerManager.GetLocalShip();
+    
+    if (localShip != nullptr)
+    {
+        XMFLOAT2 mousePos;
+        cpuEngine.GetCursor(mousePos);
+        localShip->AddYPR(
+            (mousePos.x - m_lastMousePos.x) * 0.01f,
+            (mousePos.y - m_lastMousePos.y) * 0.01f,
+            0.0f
+        );
 
-	if (cpuInput.IsKey(VK_UP)) playerShip->Forward(dt);
-	if (cpuInput.IsKey(VK_DOWN)) playerShip->Backward(dt);
-	if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON)) 
-		SendSpawn(SpawnMissileId, m_playerManager.GetLocalPlayerId());
+        if (cpuInput.IsKey(VK_UP)) localShip->Forward(dt);
+        if (cpuInput.IsKey(VK_DOWN)) localShip->Backward(dt);
 
-	SendTransform(ShipFlag, playerShip->GetEntity()->transform, m_playerManager.GetLocalPlayerId());
-	
-	if (cpuInput.IsKeyDown(VK_ESCAPE)) cpuEngine.Quit();
+        if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON))
+            SendFireRequest();
 
-	SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
-	cpuEngine.GetCursor(pt);
+        SendShipTransform();
 
-	std::pair<Network::Address, Network::Package> received;
-	while (m_networkManager->Pull(received))
-	{
-		ReceiveTransform(received.second);
-		ReceiveSpawn(received.second);
-		ReceiveDelete(received.second);
+        localShip->AnchorCamera();
+    }
+    else
+    {
+        if (cpuInput.IsKeyDown(VK_SPACE))
+        {
+            Player* localPlayer = m_playerManager.GetLocalPlayer();
+            if (localPlayer != nullptr)
+            {
+                Ship* newShip = localPlayer->SpawnShip(m_playerManager.GetSpawnZone());
+                if (newShip != nullptr)
+                {
+                    SpawnShipMessage spawnMsg;
+                    spawnMsg.entityId = m_playerManager.GetLocalPlayerId();
+                    spawnMsg.posX = newShip->GetPosition().x;
+                    spawnMsg.posY = newShip->GetPosition().y;
+                    spawnMsg.posZ = newShip->GetPosition().z;
+                    XMFLOAT4 rot = newShip->GetRotation();
+                    spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
+                    spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
 
-		playerShip->AnchorCamera();
-	}	
+                    Network::Package packet = m_dispatcher->CreatePackage(&spawnMsg);
+                    m_networkManager->SendPackage(packet, m_serverAddr);
+                }
+            }
+        }
+    }
+
+    if (cpuInput.IsKeyDown(VK_ESCAPE)) 
+        cpuEngine.Quit();
+
+    SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
+    cpuEngine.GetCursor(m_lastMousePos);
+
+    std::pair<Network::Address, Network::Package> received;
+    while (m_networkManager->Pull(received))
+    {
+        m_dispatcher->Dispatch(received);
+    }
 }
 
 void App::OnExit()
 {
-	m_missiles.clear();
-	WSACleanup();
+    m_missiles.clear();
+    WSACleanup();
 }
 
 void App::OnRender(int pass)
 {
-	if (pass == CPU_PASS_UI_END)
-	{
-		std::string info = CPU_STR(cpuTime.fps) + " fps | " + CPU_STR(m_missiles.size()) + " missiles ";
-		info += m_isConnected ? "[ONLINE]" : "[OFFLINE]";
-		info += "\n" "Position: (" + CPU_STR(playerShip->GetPosition().x) + ", " +
-			CPU_STR(playerShip->GetPosition().y) + ", " +
-			CPU_STR(playerShip->GetPosition().z) + ")";
-		info = m_message + "\n\n" + info;
-		info += "\n" + CPU_STR(playerShip->GetPlayerId());
-		cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
-	}
+    if (pass == CPU_PASS_UI_END)
+    {
+        Ship* localShip = m_playerManager.GetLocalShip();
+        Player* localPlayer = m_playerManager.GetLocalPlayer();
+
+        std::string info = CPU_STR(cpuTime.fps) + " fps | " + CPU_STR(m_missiles.size()) + " missiles ";
+        info += m_isConnected ? "[ONLINE]" : "[OFFLINE]";
+
+        if (localShip != nullptr)
+        {
+            info += "\nPosition: (" + CPU_STR(localShip->GetPosition().x) + ", " +
+                CPU_STR(localShip->GetPosition().y) + ", " +
+                CPU_STR(localShip->GetPosition().z) + ")";
+        }
+        else
+        {
+            info += "\n[DEAD] Press SPACE to respawn";
+        }
+
+        if (localPlayer != nullptr)
+        {
+            info += "\nScore: " + CPU_STR(localPlayer->GetScore()) + 
+                    " | Deaths: " + CPU_STR(localPlayer->GetDeaths());
+        }
+
+        info = m_message + "\n\n" + info;
+        cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
+    }
 }
 
-void App::MyPixelShader(cpu_ps_io& io) { io.color = io.p.color; }
+void App::SendShipTransform()
+{
+    if (!m_isConnected) return;
+
+    Ship* localShip = m_playerManager.GetLocalShip();
+    if (localShip == nullptr) return;
+
+    ShipTransformMessage msg;
+    msg.entityId = m_playerManager.GetLocalPlayerId();
+    msg.posX = localShip->GetPosition().x;
+    msg.posY = localShip->GetPosition().y;
+    msg.posZ = localShip->GetPosition().z;
+    XMFLOAT4 rot = localShip->GetRotation();
+    msg.quatX = rot.x; msg.quatY = rot.y;
+    msg.quatZ = rot.z; msg.quatW = rot.w;
+
+    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    m_networkManager->SendPackage(packet, m_serverAddr);
+}
+
+void App::SendFireRequest()
+{
+    if (!m_isConnected) return;
+
+    Ship* localShip = m_playerManager.GetLocalShip();
+    if (localShip == nullptr) return;
+
+    SpawnMissileMessage msg;
+    msg.entityId = 0;
+    msg.ownerId = m_playerManager.GetLocalPlayerId();
+    msg.posX = localShip->GetPosition().x;
+    msg.posY = localShip->GetPosition().y;
+    msg.posZ = localShip->GetPosition().z;
+    
+    cpu_entity* entity = localShip->GetEntity();
+    msg.dirX = entity->transform.dir.x;
+    msg.dirY = entity->transform.dir.y;
+    msg.dirZ = entity->transform.dir.z;
+    msg.speed = 50.0f;
+
+    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    m_networkManager->SendPackage(packet, m_serverAddr);
+}
+
+void App::OnShipTransform(Network::Address addr, Network::Message* msg)
+{
+    ShipTransformMessage* transformMsg = static_cast<ShipTransformMessage*>(msg);
+
+    if (transformMsg->entityId == m_playerManager.GetLocalPlayerId())
+        return;
+
+    Player* player = m_playerManager.GetPlayer(transformMsg->entityId);
+    if (player == nullptr) return;
+
+    Ship* ship = player->GetShip();
+    if (ship == nullptr) return;
+
+    ship->SetPosition(transformMsg->posX, transformMsg->posY, transformMsg->posZ);
+    ship->SetRotation(transformMsg->quatX, transformMsg->quatY, 
+                      transformMsg->quatZ, transformMsg->quatW);
+}
+
+void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
+{
+    MissileTransformMessage* transformMsg = static_cast<MissileTransformMessage*>(msg);
+
+    auto it = m_missiles.find(transformMsg->entityId);
+    if (it == m_missiles.end()) return;
+
+    it->second->transform.pos.x = transformMsg->posX;
+    it->second->transform.pos.y = transformMsg->posY;
+    it->second->transform.pos.z = transformMsg->posZ;
+
+    it->second->transform.dir.x = transformMsg->dirX;
+    it->second->transform.dir.y = transformMsg->dirY;
+    it->second->transform.dir.z = transformMsg->dirZ;
+}
+
+void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
+{
+    SpawnShipMessage* spawnMsg = static_cast<SpawnShipMessage*>(msg);
+
+    if (spawnMsg->entityId == m_playerManager.GetLocalPlayerId())
+        return;
+
+    m_playerManager.SpawnShipAt(
+        spawnMsg->entityId,
+        spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ
+    );
+
+    m_message = "Player " + CPU_STR(spawnMsg->entityId) + " joined!";
+}
+
+void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
+{
+    SpawnMissileMessage* spawnMsg = static_cast<SpawnMissileMessage*>(msg);
+
+    cpu_entity* missileEntity = cpuEngine.CreateEntity();
+    missileEntity->pMesh = &m_meshMissile;
+    missileEntity->pMaterial = &m_materialMissile;
+    missileEntity->transform.pos.x = spawnMsg->posX;
+    missileEntity->transform.pos.y = spawnMsg->posY;
+    missileEntity->transform.pos.z = spawnMsg->posZ;
+    missileEntity->transform.dir.x = spawnMsg->dirX;
+    missileEntity->transform.dir.y = spawnMsg->dirY;
+    missileEntity->transform.dir.z = spawnMsg->dirZ;
+
+    m_missiles[spawnMsg->entityId] = missileEntity;
+}
+
+void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
+{
+    DeleteShipMessage* deleteMsg = static_cast<DeleteShipMessage*>(msg);
+
+    if (deleteMsg->entityId == m_playerManager.GetLocalPlayerId())
+    {
+        Player* localPlayer = m_playerManager.GetLocalPlayer();
+        if (localPlayer != nullptr)
+        {
+            localPlayer->DestroyShip();
+        }
+    }
+    else
+    {
+        m_playerManager.DestroyShip(deleteMsg->entityId);
+    }
+}
+
+void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
+{
+    DeleteMissileMessage* deleteMsg = static_cast<DeleteMissileMessage*>(msg);
+
+    auto it = m_missiles.find(deleteMsg->entityId);
+    if (it != m_missiles.end())
+    {
+        cpuEngine.Release(it->second);
+        m_missiles.erase(it);
+    }
+}
+
+void App::MissileShader(cpu_ps_io& io) 
+{ 
+    io.color.x = io.p.color.x; 
+}
+
+void App::MyPixelShader(cpu_ps_io& io) 
+{ 
+    io.color = io.p.color; 
+}

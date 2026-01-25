@@ -2,48 +2,85 @@
 #include "PlayerManager.h"
 
 PlayerManager::PlayerManager()
-	: m_localPlayerId(0)
 {
+    // Zone de spawn par défaut
+    m_spawnZone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
 }
 
 PlayerManager::~PlayerManager()
 {
-	for (auto& pair : m_players)
-	{
-		delete pair.second;
-	}
-	m_players.clear();
+    for (auto& [id, player] : m_players)
+    {
+        delete player;
+    }
+    m_players.clear();
 }
 
-Ship* PlayerManager::CreatePlayer(uint32_t playerId)
+Player* PlayerManager::CreatePlayer(uint32_t playerId)
 {
-	if (m_players.find(playerId) != m_players.end())
-	{
-		return m_players[playerId];
-	}
+    auto it = m_players.find(playerId);
+    if (it != m_players.end())
+    {
+        return it->second;
+    }
 
-	Ship* ship = new Ship(playerId);
-	m_players[playerId] = ship;
-	return ship;
+    Player* player = new Player(playerId);
+    m_players[playerId] = player;
+    return player;
 }
 
-Ship* PlayerManager::GetPlayer(uint32_t playerId)
+Player* PlayerManager::GetPlayer(uint32_t playerId)
 {
-	auto it = m_players.find(playerId);
-	return (it != m_players.end()) ? it->second : nullptr;
+    auto it = m_players.find(playerId);
+    return (it != m_players.end()) ? it->second : nullptr;
 }
 
-Ship* PlayerManager::GetLocalPlayer()
+Player* PlayerManager::GetLocalPlayer()
 {
-	return GetPlayer(m_localPlayerId);
+    return GetPlayer(m_localPlayerId);
+}
+
+Ship* PlayerManager::GetLocalShip()
+{
+    Player* player = GetLocalPlayer();
+    return player ? player->GetShip() : nullptr;
 }
 
 void PlayerManager::RemovePlayer(uint32_t playerId)
 {
-	auto it = m_players.find(playerId);
-	if (it != m_players.end())
-	{
-		delete it->second;
-		m_players.erase(it);
-	}
+    auto it = m_players.find(playerId);
+    if (it != m_players.end())
+    {
+        delete it->second;
+        m_players.erase(it);
+    }
+}
+
+Ship* PlayerManager::SpawnShip(uint32_t playerId)
+{
+    Player* player = GetPlayer(playerId);
+    if (player == nullptr)
+    {
+        player = CreatePlayer(playerId);
+    }
+    return player->SpawnShip(m_spawnZone);
+}
+
+Ship* PlayerManager::SpawnShipAt(uint32_t playerId, float x, float y, float z)
+{
+    Player* player = GetPlayer(playerId);
+    if (player == nullptr)
+    {
+        player = CreatePlayer(playerId);
+    }
+    return player->SpawnShipAt(x, y, z);
+}
+
+void PlayerManager::DestroyShip(uint32_t playerId)
+{
+    Player* player = GetPlayer(playerId);
+    if (player != nullptr)
+    {
+        player->DestroyShip();
+    }
 }

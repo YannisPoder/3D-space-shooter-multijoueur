@@ -1,66 +1,87 @@
 #pragma once
-#include <map>
 #include "Network.h"
+#include "Messages.h"
+#include "PlayerShip.h"
+#include <map>
+#include <unordered_map>
+#include <random>
 
-namespace Network
-{
-	class Manager;
-}
-
+namespace Network { class Manager; class Dispatcher; }
 
 struct PlayerData
 {
-	PlayerShip* ship;
-	Network::Address addr;
+    PlayerShip* ship = nullptr;
+    Network::Address addr;
+    bool isAlive = false;
 };
 
-struct Rot
+struct MissileData
 {
-	XMFLOAT3 dir;
-	XMFLOAT3 right;
-	XMFLOAT3 up;
-	XMFLOAT4 quat;
-	XMFLOAT4X4 rot;
+    uint32_t ownerId = 0;
+    float posX = 0, posY = 0, posZ = 0;
+    float dirX = 0, dirY = 0, dirZ = 1;
+    float speed = 50.0f;
+};
+
+struct SpawnZone
+{
+    float minX = -50.0f, maxX = 50.0f;
+    float minY = 0.0f, maxY = 0.0f;
+    float minZ = -50.0f, maxZ = 50.0f;
 };
 
 class App
 {
 public:
-	App();
-	virtual ~App();
+    App();
+    virtual ~App();
 
-	static App& GetInstance() { return *s_pApp; }
+    static App& GetInstance() { return *s_pApp; }
 
-	void OnStart();
-	void OnUpdate();
-	void OnExit();
-	void OnRender(int pass);
+    void OnStart();
+    void OnUpdate();
+    void OnExit();
+    void OnRender(int pass);
 
-	void SendTransform(int transformFlag, cpu_transform transform, uint32_t entityId);
-	void SendSpawn(int spawnId, uint32_t entityId);
-	void SendDelete(int deleteId, uint32_t entityId);
-	void ReceiveTransform(char* packetReceived);
-	void ReceiveSpawn(char* packetReceived);
-	void ReceiveDelete(char* packetReceived);
+    void OnShipTransform(Network::Address addr, Network::Message* msg);
+    void OnMissileTransform(Network::Address addr, Network::Message* msg);
+    void OnSpawnShip(Network::Address addr, Network::Message* msg);
+    void OnSpawnMissile(Network::Address addr, Network::Message* msg);
+    void OnDeleteShip(Network::Address addr, Network::Message* msg);
+    void OnDeleteMissile(Network::Address addr, Network::Message* msg);
 
-	bool IsPlayerNear(XMFLOAT3& position, float range);
-	void SpawnPlayer(uint32_t playerId, sockaddr_in& addr);
-	
-	cpu_transform ToTransform(char* packetData, cpu_transform transform);
-	void UpdatePlayerTransforms(int playerId);
-	void UpdateMissiles();
+    void BroadcastShipTransform(uint32_t playerId);
+    void BroadcastMissileTransform(uint32_t missileId);
+    void BroadcastSpawnShip(uint32_t playerId);
+    void BroadcastSpawnMissile(uint32_t missileId);
+    void BroadcastDeleteShip(uint32_t playerId);
+    void BroadcastDeleteMissile(uint32_t missileId);
 
-	static void MyPixelShader(cpu_ps_io& io);
+    void UpdateMissiles(float dt);
+    void CheckCollisions();
+    bool IsPlayerNear(float x, float y, float z, float range);
+    XMFLOAT3 GetRandomSpawnPosition();
+
+    static void MyPixelShader(cpu_ps_io& io);
 
 private:
-	inline static App* s_pApp = nullptr;
-	Network::Manager* m_networkManager;
-	Network::Address m_localAddr;
-	Network::Address m_userAddr;
-	std::map<uint32_t, PlayerData> m_players;
-	std::map<uint32_t, cpu_transform> m_missiles;
-	cpu_font m_font;
-	WSADATA m_wsaData = {};
+    inline static App* s_pApp = nullptr;
 
-	std::string m_message;
+    Network::Manager* m_networkManager = nullptr;
+    Network::Dispatcher* m_dispatcher = nullptr;
+    Network::Address m_bindAddr;
+    WSADATA m_wsaData = {};
+
+    std::map<uint32_t, PlayerData> m_players;
+    std::unordered_map<uint32_t, MissileData> m_missiles;
+    uint32_t m_nextMissileId = 1;
+    SpawnZone m_spawnZone;
+
+    float m_missileHitRadius = 1.0f;
+    int m_missileDamage = 25;
+
+    cpu_font m_font;
+    std::string m_message;
+
+    std::mt19937 m_rng;
 };

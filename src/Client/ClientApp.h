@@ -1,60 +1,50 @@
 #pragma once
 #include "Network.h"
-
-namespace Network { class Manager; }
-class PlayerManager;
-
-struct Rot
-{
-	XMFLOAT3 dir;
-	XMFLOAT3 right;
-	XMFLOAT3 up;
-	XMFLOAT4 quat;
-	XMFLOAT4X4 rot;
-};
+#include "Messages.h"
+#include "PlayerManager.h"
 
 class App
 {
 public:
-	App();
-	virtual ~App();
+    App();
+    virtual ~App();
 
-	static App& GetInstance() { return *s_pApp; }
+    static App& GetInstance() { return *s_pApp; }
 
-	void OnStart();
-	void OnUpdate();
-	void OnExit();
-	void OnRender(int pass);
+    void OnStart();
+    void OnUpdate();
+    void OnExit();
+    void OnRender(int pass);
 
-	void SendTransform(int transformFlag, cpu_transform transform, uint32_t entityId);
-	void SendSpawn(int spawnId, uint32_t entityId);
-	void SendDelete(int deleteId, uint32_t entityId);
-	void ReceiveTransform(Network::Package package);
-	void ReceiveSpawn(Network::Package package);
-	void ReceiveDelete(Network::Package package);
-	cpu_transform ToTransform(char* packetData, cpu_transform transform);
+    void OnShipTransform(Network::Address addr, Network::Message* msg);
+    void OnMissileTransform(Network::Address addr, Network::Message* msg);
+    void OnSpawnShip(Network::Address addr, Network::Message* msg);
+    void OnSpawnMissile(Network::Address addr, Network::Message* msg);
+    void OnDeleteShip(Network::Address addr, Network::Message* msg);
+    void OnDeleteMissile(Network::Address addr, Network::Message* msg);
 
-	static void MissileShader(cpu_ps_io& io);
-	static void MyPixelShader(cpu_ps_io& io);
+    void SendShipTransform();
+    void SendFireRequest();
+
+    static void MissileShader(cpu_ps_io& io);
+    static void MyPixelShader(cpu_ps_io& io);
 
 private:
-	inline static App* s_pApp = nullptr;
+    inline static App* s_pApp = nullptr;
 
-	Network::Manager* m_networkManager;
-	Network::Address m_serverAddr;
-	WSADATA m_wsaData;
-	bool m_isConnected = false;
+    Network::Manager* m_networkManager = nullptr;
+    Network::Dispatcher* m_dispatcher = nullptr;
+    Network::Address m_serverAddr;
+    WSADATA m_wsaData;
+    bool m_isConnected = false;
 
-	PlayerManager m_playerManager;
-	Ship* playerShip = nullptr;
+    PlayerManager m_playerManager;
 
-	std::map<uint32_t, Ship*> m_ships;
-	std::map<uint32_t, cpu_entity*> m_missiles;
-	cpu_mesh m_meshMissile;
-	cpu_material m_materialMissile;
-	float m_missileSpeed = 10.0f;
-	cpu_font m_font;
-	XMFLOAT2 pt = {};
+    std::unordered_map<uint32_t, cpu_entity*> m_missiles;
+    cpu_mesh m_meshMissile;
+    cpu_material m_materialMissile;
 
-	std::string m_message;
+    cpu_font m_font;
+    XMFLOAT2 m_lastMousePos = {};
+    std::string m_message;
 };
