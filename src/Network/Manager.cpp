@@ -71,13 +71,13 @@ namespace Network
 			throw std::runtime_error("Failed to bind socket");
 	}
 
-	bool Manager::SendPackage(Package& package, Address& addr)
+	bool Manager::SendPackage(Package package, Address& addr)
 	{
 		sockaddr_in sAddr = addr.ToSockAddrIn();
 		package.Compile(m_id);
 		int value = sendto(m_s, package.Data(), package.Size(), 0, (sockaddr*)&sAddr, sizeof(sAddr));
 		if ((package.Header().flags & (byte)Package::FLAGS::QUESTION) != 0)
-			m_safePackageMap.insert({ package.Header().packageID, SafePackage(sAddr, package, 0.f, 0) });
+			m_safePackageMap.insert({ package.Header().packageID, SafePackage(sAddr, std::move(package), 0.f, 0) });
 
 		return value == package.Size();
 	}

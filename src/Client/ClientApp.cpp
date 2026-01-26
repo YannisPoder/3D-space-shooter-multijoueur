@@ -67,7 +67,7 @@ void App::OnStart()
     m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
     m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 
-    m_serverAddr = Network::Address("127.0.0.1", 1888);
+    m_serverAddr = Network::Address("10.10.137.20", 1888);
 
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);

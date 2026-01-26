@@ -45,8 +45,6 @@ namespace Network
 		Package package;
 		package.m_header = PackageHeader::Parse(_data);
 		package.WriteBody(*(_data + PACKAGE_HEADER_SIZE), package.m_header.bodySize);
-		//package.WriteBody(_data[0], PACKAGE_HEADER_SIZE); //copie header
-		//package.WriteBody(_data[PACKAGE_HEADER_SIZE], package.m_header.bodySize); //copie body
 		return package;
 	}
 

@@ -32,7 +32,7 @@ namespace Network
 
 		void Bind(Address& _addr);
 
-		bool SendPackage(Package& _package, Address& _addr);
+		bool SendPackage(Package _package, Address& _addr);
 
 		void Update();
 
