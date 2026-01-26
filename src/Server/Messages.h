@@ -1,7 +1,7 @@
 #pragma once
 #include "Network.h"
 
-constexpr u_int BODY_OFFSET = sizeof(Network::Package::PackageHeader);
+constexpr u_int BODY_OFFSET = 8;
 
 // ============================================================================ TRANSFORM SHIP
 

@@ -280,8 +280,7 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
 
     m_players[playerId].ship = new PlayerShip(playerId);
     m_players[playerId].ship->SetPosition(spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ);
-    m_players[playerId].ship->SetRotation(spawnMsg->quatX, spawnMsg->quatY, 
-                                           spawnMsg->quatZ, spawnMsg->quatW);
+    m_players[playerId].ship->SetRotation(spawnMsg->quatX, spawnMsg->quatY, spawnMsg->quatZ, spawnMsg->quatW);
     m_players[playerId].isAlive = true;
     m_players[playerId].addr = addr;
 
