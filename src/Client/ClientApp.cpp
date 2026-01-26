@@ -32,6 +32,16 @@ static void OnDeleteMissileCallback(Network::Address addr, Network::Message* msg
     App::GetInstance().OnDeleteMissile(addr, msg);
 }
 
+static void OnConnectRequestCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnConnectRequest(addr, msg);
+}
+
+static void OnDisconnectRequestCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnDisconnectRequest(addr, msg);
+}
+
 App::App()
 {
     s_pApp = this;
@@ -49,6 +59,17 @@ App::~App()
 
 void App::OnStart()
 {
+    /*AllocConsole();
+
+    FILE* f;
+    freopen_s(&f, "CONOUT$", "w", stdout);
+    freopen_s(&f, "CONIN$", "r", stdin);
+    printf("Console allocated.\n");
+    std::cout << "IP Adress: " << "\n";
+    std::cin >> m_serverIp;
+	fclose(f);
+	FreeConsole();*/
+
     m_font.Create(12);
     
     m_meshMissile.CreateSphere(0.5f);
@@ -56,7 +77,6 @@ void App::OnStart()
     
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
-    WSAStartup(MAKEWORD(2, 2), &m_wsaData);
     m_networkManager = new Network::Manager();
     m_dispatcher = new Network::Dispatcher();
 
@@ -66,41 +86,43 @@ void App::OnStart()
     m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
     m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
     m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
+	m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
+	m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
 
-    m_serverAddr = Network::Address("10.10.137.20", 1888);
+    m_serverAddr = Network::Address(m_serverIp, 1888);
 
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
 
     Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
-    Ship* localShip = localPlayer->SpawnShip(zone);
 
-    if (localShip != nullptr)
+	ConnectMessage connectMsg;
+	connectMsg.clientId = m_playerManager.GetLocalPlayerId();
+	Network::Package connectPacket = m_dispatcher->CreatePackage(&connectMsg);
+    if (!m_networkManager->SendPackage(connectPacket, m_serverAddr))
     {
-        localShip->AnchorCamera();
-        m_isConnected = true;
-
-        SpawnShipMessage spawnMsg;
-        spawnMsg.entityId = m_playerManager.GetLocalPlayerId();
-        spawnMsg.posX = localShip->GetPosition().x;
-        spawnMsg.posY = localShip->GetPosition().y;
-        spawnMsg.posZ = localShip->GetPosition().z;
-        XMFLOAT4 rot = localShip->GetRotation();
-        spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
-        spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
-
-        Network::Package packet = m_dispatcher->CreatePackage(&spawnMsg);
-        if (!m_networkManager->SendPackage(packet, m_serverAddr))
-        {
-            m_isConnected = false;
-            m_message = "Failed to connect to server.";
-        }
+        m_isConnected = false;
+        m_message = "Failed to connect to server.";
+        return;
     }
 }
 
 void App::OnUpdate()
 {
+    if (!m_isConnected)
+    {
+        ConnectMessage connectMsg;
+        connectMsg.clientId = m_playerManager.GetLocalPlayerId();
+        Network::Package connectPacket = m_dispatcher->CreatePackage(&connectMsg);
+        if (!m_networkManager->SendPackage(connectPacket, m_serverAddr))
+        {
+            m_isConnected = false;
+            m_message = "Failed to connect to server.";
+            return;
+        }
+    }
+
     float dt = cpuTime.delta;
     
     if (m_networkManager) 
@@ -154,8 +176,13 @@ void App::OnUpdate()
         }
     }
 
-    if (cpuInput.IsKeyDown(VK_ESCAPE)) 
-        cpuEngine.Quit();
+    if (cpuInput.IsKeyDown(VK_ESCAPE))
+    {
+		DisconnectMessage disconnectMsg;
+		disconnectMsg.clientId = m_playerManager.GetLocalPlayerId();
+        Network::Package disconnectPacket = m_dispatcher->CreatePackage(&disconnectMsg);
+        m_networkManager->SendPackage(disconnectPacket, m_serverAddr);
+    }
 
     SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
     cpuEngine.GetCursor(m_lastMousePos);
@@ -199,8 +226,8 @@ void App::OnRender(int pass)
             info += "\nScore: " + CPU_STR(localPlayer->GetScore()) + 
                     " | Deaths: " + CPU_STR(localPlayer->GetDeaths());
         }
-
-        info = m_message + "\n\n" + info;
+        
+        info = m_message + "\n\n" + info + "\n" + m_serverIp;
         cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
     }
 }
@@ -351,6 +378,26 @@ void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
         cpuEngine.Release(it->second);
         m_missiles.erase(it);
     }
+}
+
+void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
+{
+	ConnectMessage* connectMsg = static_cast<ConnectMessage*>(msg);
+    if (connectMsg->clientId != m_playerManager.GetLocalPlayerId())
+		return;
+    m_isConnected = true;
+	m_message = "Connected to server.";
+    
+}
+
+void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
+{
+	DisconnectMessage* disconnectMsg = static_cast<DisconnectMessage*>(msg);
+    if (disconnectMsg->clientId != m_playerManager.GetLocalPlayerId())
+        return;
+    m_isConnected = false;
+	m_message = "Disconnected from server.";
+	cpuEngine.Quit();
 }
 
 void App::MissileShader(cpu_ps_io& io) 

@@ -22,12 +22,16 @@ public:
     void OnSpawnMissile(Network::Address addr, Network::Message* msg);
     void OnDeleteShip(Network::Address addr, Network::Message* msg);
     void OnDeleteMissile(Network::Address addr, Network::Message* msg);
+	void OnConnectRequest(Network::Address addr, Network::Message* msg);
+	void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
 
     void SendShipTransform();
     void SendFireRequest();
 
     static void MissileShader(cpu_ps_io& io);
     static void MyPixelShader(cpu_ps_io& io);
+
+    std::string m_serverIp = "127.0.0.1";
 
 private:
     inline static App* s_pApp = nullptr;
@@ -36,7 +40,7 @@ private:
     Network::Dispatcher* m_dispatcher = nullptr;
     Network::Address m_serverAddr;
     WSADATA m_wsaData;
-    bool m_isConnected = false;
+    bool m_isConnected = false;	
 
     PlayerManager m_playerManager;
 

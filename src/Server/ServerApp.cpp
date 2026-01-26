@@ -32,6 +32,16 @@ static void OnDeleteMissileCallback(Network::Address addr, Network::Message* msg
     App::GetInstance().OnDeleteMissile(addr, msg);
 }
 
+static void OnConnectRequestCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnConnectRequest(addr, msg);
+}
+
+static void OnDisconnectRequestCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnDisconnectRequest(addr, msg);
+}
+
 App::App()
 {
     s_pApp = this;
@@ -59,8 +69,6 @@ void App::OnStart()
 {
     m_font.Create(12);
 
-    // Network init
-    WSAStartup(MAKEWORD(2, 2), &m_wsaData);
     m_networkManager = new Network::Manager();
     m_dispatcher = new Network::Dispatcher();
 
@@ -71,6 +79,8 @@ void App::OnStart()
     m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
     m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
     m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
+	m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
+	m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
 
     // Bind server
     m_bindAddr = Network::Address("0.0.0.0", 1888);
@@ -91,20 +101,29 @@ void App::OnUpdate()
     while (m_networkManager->Pull(received))
     {
         uint32_t playerId = received.second.Header().clientID;
-
-        if (m_players.find(playerId) == m_players.end())
-        {
-            m_players[playerId] = PlayerData();
-            m_players[playerId].addr = received.first;
-            m_message = "New player connected: " + std::to_string(playerId);
-        }
-        else
-        {
-            m_players[playerId].addr = received.first;
-        }
-
+		m_players[playerId].isAfkTime = 0.0f;
         m_dispatcher->Dispatch(received);
     }
+
+    for (auto & [id, data] : m_players)
+    {
+        if (!data.isConnected) continue;
+        data.isAfkTime += dt;
+        if (data.isAfkTime >= 30.0f)
+        {
+            data.isConnected = false;
+            data.isAlive = false;
+            delete data.ship;
+            data.ship = nullptr;
+            m_message = "Player " + std::to_string(id) + " disconnected due to inactivity.";
+            
+			DisconnectMessage disconnectMsg;
+			disconnectMsg.clientId = id;
+			Network::Package disconnectPacket = m_dispatcher->CreatePackage(&disconnectMsg);
+			m_networkManager->SendPackage(disconnectPacket, data.addr);
+			BroadcastDeleteShip(id);
+        }
+	}
 
     UpdateMissiles(dt);
     CheckCollisions();
@@ -122,7 +141,15 @@ void App::OnRender(int pass)
     if (pass == CPU_PASS_UI_END)
     {
         std::string info = "=== SERVEUR ===\n";
-        info += "Joueurs connectes: " + std::to_string(m_players.size()) + "\n";
+		int nb_online = 0;
+        for (auto& [id, data] : m_players)
+        {
+            if (data.isConnected)
+            {
+                nb_online++;
+            }
+		}
+        info += "Joueurs connectes: " + std::to_string(nb_online) + "\n";
         info += "Missiles actifs: " + std::to_string(m_missiles.size()) + "\n";
         info += "\n" + m_message;
 
@@ -351,6 +378,51 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
 
 void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
 {
+}
+
+void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
+{
+    ConnectMessage* connectMsg = static_cast<ConnectMessage*>(msg);
+    uint32_t playerId = connectMsg->clientId;
+    if (m_players.find(playerId) == m_players.end())
+    {
+        m_players[playerId] = PlayerData();
+        m_players[playerId].addr = addr;
+		m_players[playerId].isConnected = true;
+		m_players[playerId].isAfkTime = 0.0f;
+        m_message = "New player connected: " + std::to_string(playerId);
+    }
+    else
+    {
+        m_players[playerId].addr = addr;
+	    m_players[playerId].isConnected = true;
+		m_players[playerId].isAfkTime = 0.0f;
+		m_message = "Player reconnected: " + std::to_string(playerId);
+    }
+	ConnectMessage responseMsg;
+	responseMsg.clientId = playerId;
+	Network::Package packet = m_dispatcher->CreatePackage(&responseMsg);
+	m_networkManager->SendPackage(packet, addr);
+}
+
+void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
+{
+    DisconnectMessage* disconnectMsg = static_cast<DisconnectMessage*>(msg);
+    uint32_t playerId = disconnectMsg->clientId;
+    auto it = m_players.find(playerId);
+    if (it == m_players.end()) return;
+    if (it->second.ship != nullptr)
+    {
+        delete it->second.ship;
+        it->second.ship = nullptr;
+    }
+	it->second.isConnected = false;
+    m_message = "Player disconnected: " + std::to_string(playerId);
+	DisconnectMessage responseMsg;
+	responseMsg.clientId = playerId;
+	Network::Package packet = m_dispatcher->CreatePackage(&responseMsg);
+	m_networkManager->SendPackage(packet, addr);
+    BroadcastDeleteShip(playerId);
 }
 
 void App::BroadcastShipTransform(uint32_t playerId)

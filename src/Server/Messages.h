@@ -202,3 +202,45 @@ struct DeleteMissileMessage : Network::MessageBase<DeleteMissileMessage>
         return msg;
     }
 };
+
+// ============================================================================ CONNECT MESSAGE
+
+struct ConnectMessage : Network::MessageBase<ConnectMessage>
+{
+    uint32_t clientId = 0;
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        ConnectMessage* self = static_cast<ConnectMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        ConnectMessage* msg = new ConnectMessage();
+        msg->clientId = package.Read<uint32_t>(BODY_OFFSET);
+        return msg;
+    }
+};
+
+// ============================================================================ DISCONNECT MESSAGE
+
+struct DisconnectMessage : Network::MessageBase<DisconnectMessage>
+{
+    uint32_t clientId = 0;
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        DisconnectMessage* self = static_cast<DisconnectMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        DisconnectMessage* msg = new DisconnectMessage();
+        msg->clientId = package.Read<uint32_t>(BODY_OFFSET);
+        return msg;
+    }
+};
