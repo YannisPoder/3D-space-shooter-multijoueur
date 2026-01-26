@@ -69,7 +69,6 @@ private:
 
     Network::Manager m_networkManager;
     Network::Dispatcher m_dispatcher;
-    Network::Address m_bindAddr;
 
     std::map<uint32_t, PlayerData> m_players;
     std::unordered_map<uint32_t, MissileData> m_missiles;

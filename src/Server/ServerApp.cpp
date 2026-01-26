@@ -64,8 +64,8 @@ void App::OnStart()
     m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 
     // Bind server
-    m_bindAddr = Network::Address("0.0.0.0", 1888);
-    m_networkManager.Bind(m_bindAddr);
+    Network::Address bindAddr("0.0.0.0", 1888);
+    m_networkManager.Bind(bindAddr);
 
     // Setup spawn zone
     m_spawnZone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
