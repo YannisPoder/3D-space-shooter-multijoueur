@@ -90,9 +90,7 @@ void App::OnUpdate()
             m_message = "New player connected: " + std::to_string(playerId);
         }
         else
-        {
             m_players[playerId].addr = received.first;
-        }
 
         m_dispatcher.Dispatch(received);
     }
@@ -125,8 +123,8 @@ void App::OnRender(int pass)
             {
                 XMFLOAT3 pos = data.ship->GetPosition();
                 info += " (" + std::to_string((int)pos.x) + ", " + 
-                        std::to_string((int)pos.y) + ", " + 
-                        std::to_string((int)pos.z) + ")";
+                               std::to_string((int)pos.y) + ", " + 
+                               std::to_string((int)pos.z) + ")";
             }
         }
 
@@ -138,12 +136,14 @@ bool App::IsPlayerNear(float x, float y, float z, float range)
 {
     for (auto& [id, data] : m_players)
     {
-        if (data.ship == nullptr) continue;
+        if (data.ship == nullptr) 
+            continue;
 
         XMFLOAT3 pos = data.ship->GetPosition();
         float distSq = (pos.x - x) * (pos.x - x) +
                        (pos.y - y) * (pos.y - y) +
                        (pos.z - z) * (pos.z - z);
+
         if (distSq <= range * range)
             return true;
     }
@@ -186,9 +186,7 @@ void App::UpdateMissiles(float dt)
             toDelete.push_back(id);
         }
         else
-        {
 			BroadcastMissileTransform(id);
-        }
     }
 
     for (uint32_t id : toDelete)
@@ -207,35 +205,70 @@ void App::CheckCollisions()
     {
         for (auto& [playerId, playerData] : m_players)
         {
-            if (playerId == missile.ownerId) continue;
-            if (playerData.ship == nullptr || !playerData.isAlive) continue;
+            if (playerId == missile.ownerId) 
+                continue;
+
+            if (playerData.ship == nullptr || !playerData.isAlive) 
+                continue;
 
             XMFLOAT3 shipPos = playerData.ship->GetPosition();
             float distSq = (shipPos.x - missile.posX) * (shipPos.x - missile.posX) +
                            (shipPos.y - missile.posY) * (shipPos.y - missile.posY) +
                            (shipPos.z - missile.posZ) * (shipPos.z - missile.posZ);
 
-            if (distSq <= m_missileHitRadius * m_missileHitRadius)
-            {
-                missilesToDelete.push_back(missileId);
-                
-                shipsToDelete.push_back(playerId);
+            if (distSq > m_missileHitRadius * m_missileHitRadius)
+                continue;
 
-                m_message = "Player " + std::to_string(playerId) + 
-                            " hit by missile from " + std::to_string(missile.ownerId);
-                break;
-            }
+            missilesToDelete.push_back(missileId);
+                
+            shipsToDelete.push_back(playerId);
+
+            m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
         }
     }
 
+    for (auto it = m_players.begin(); it != m_players.end(); ++it)
+    {
+        if (it->second.isAlive == false || it->second.ship == nullptr)
+            continue;
+
+        for (auto yt = it; yt != m_players.end(); ++yt)
+        {
+            if (yt->second.isAlive == false || yt->second.ship == nullptr)
+                continue;
+
+            XMFLOAT3 shipPos1 = it->second.ship->GetPosition();
+            XMFLOAT3 shipPos2 = yt->second.ship->GetPosition();
+
+            float distSq = (shipPos1.x - shipPos2.x) * (shipPos1.x - shipPos2.x) +
+                           (shipPos1.y - shipPos2.y) * (shipPos1.y - shipPos2.y) +
+                           (shipPos1.z - shipPos2.z) * (shipPos1.z - shipPos2.z);
+
+            if (distSq > (it->second.ship->GetTransform().sca.x * it->second.ship->GetTransform().sca.x))
+                continue;
+
+            shipsToDelete.push_back(it->first);
+            shipsToDelete.push_back(yt->first);
+
+            m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
+        }
+    }
+
+
     for (uint32_t id : missilesToDelete)
     {
+        if (m_missiles.contains(id) == false)
+            continue;
+
         m_missiles.erase(id);
         BroadcastDeleteMissile(id);
     }
 
     for (uint32_t id : shipsToDelete)
     {
+        if (m_players[id].isAlive == false)
+            continue;
+
         m_players[id].isAlive = false;
         delete m_players[id].ship;
         m_players[id].ship = nullptr;
@@ -249,11 +282,12 @@ void App::OnShipTransform(Network::Address addr, Network::Message* msg)
     uint32_t playerId = transformMsg->entityId;
 
     auto it = m_players.find(playerId);
-    if (it == m_players.end() || it->second.ship == nullptr) return;
+    if (it == m_players.end() || it->second.ship == nullptr)
+        return;
 
     it->second.ship->SetPosition(transformMsg->posX, transformMsg->posY, transformMsg->posZ);
     it->second.ship->SetRotation(transformMsg->quatX, transformMsg->quatY, 
-                                  transformMsg->quatZ, transformMsg->quatW);
+                                 transformMsg->quatZ, transformMsg->quatW);
 
     BroadcastShipTransform(playerId);
 }
@@ -268,9 +302,7 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
     uint32_t playerId = spawnMsg->entityId;
 
     if (m_players[playerId].ship != nullptr)
-    {
         delete m_players[playerId].ship;
-    }
 
     m_players[playerId].ship = new PlayerShip(playerId);
     m_players[playerId].ship->SetPosition(spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ);
@@ -281,23 +313,6 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
     m_message = "Player " + std::to_string(playerId) + " spawned";
 
     BroadcastSpawnShip(playerId);
-
-    for (auto& [id, data] : m_players)
-    {
-        if (id == playerId || !data.isAlive) continue;
-
-        SpawnShipMessage existingPlayer;
-        existingPlayer.entityId = id;
-        existingPlayer.posX = data.ship->GetPosition().x;
-        existingPlayer.posY = data.ship->GetPosition().y;
-        existingPlayer.posZ = data.ship->GetPosition().z;
-        XMFLOAT4 rot = data.ship->GetRotation();
-        existingPlayer.quatX = rot.x; existingPlayer.quatY = rot.y;
-        existingPlayer.quatZ = rot.z; existingPlayer.quatW = rot.w;
-
-        Network::Package packet = m_dispatcher.CreatePackage(&existingPlayer);
-        m_networkManager.SendPackage(packet, addr);
-    }
 }
 
 void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
@@ -345,15 +360,12 @@ void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
 
 void App::BroadcastShipTransform(uint32_t playerId)
 {
-    auto it = m_players.find(playerId);
-    if (it == m_players.end() || it->second.ship == nullptr) return;
-
     ShipTransformMessage msg;
     msg.entityId = playerId;
-    msg.posX = it->second.ship->GetPosition().x;
-    msg.posY = it->second.ship->GetPosition().y;
-    msg.posZ = it->second.ship->GetPosition().z;
-    XMFLOAT4 rot = it->second.ship->GetRotation();
+    msg.posX = m_players[playerId].ship->GetPosition().x;
+    msg.posY = m_players[playerId].ship->GetPosition().y;
+    msg.posZ = m_players[playerId].ship->GetPosition().z;
+    XMFLOAT4 rot = m_players[playerId].ship->GetRotation();
     msg.quatX = rot.x; msg.quatY = rot.y;
     msg.quatZ = rot.z; msg.quatW = rot.w;
 
@@ -363,23 +375,21 @@ void App::BroadcastShipTransform(uint32_t playerId)
     {
         if (id == playerId) 
             continue;
+
         m_networkManager.SendPackage(packet, data.addr);
     }
 }
 
 void App::BroadcastMissileTransform(uint32_t missileId)
 {
-    auto it = m_missiles.find(missileId);
-    if (it == m_missiles.end()) return;
-
     MissileTransformMessage msg;
     msg.entityId = missileId;
-    msg.posX = it->second.posX;
-    msg.posY = it->second.posY;
-    msg.posZ = it->second.posZ;
-    msg.dirX = it->second.dirX;
-    msg.dirY = it->second.dirY;
-    msg.dirZ = it->second.dirZ;
+    msg.posX = m_missiles[missileId].posX;
+    msg.posY = m_missiles[missileId].posY;
+    msg.posZ = m_missiles[missileId].posZ;
+    msg.dirX = m_missiles[missileId].dirX;
+    msg.dirY = m_missiles[missileId].dirY;
+    msg.dirZ = m_missiles[missileId].dirZ;
 
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
@@ -389,39 +399,38 @@ void App::BroadcastMissileTransform(uint32_t missileId)
 
 void App::BroadcastSpawnShip(uint32_t playerId)
 {
-    auto it = m_players.find(playerId);
-    if (it == m_players.end() || it->second.ship == nullptr) return;
-
     SpawnShipMessage msg;
     msg.entityId = playerId;
-    msg.posX = it->second.ship->GetPosition().x;
-    msg.posY = it->second.ship->GetPosition().y;
-    msg.posZ = it->second.ship->GetPosition().z;
-    XMFLOAT4 rot = it->second.ship->GetRotation();
+    msg.posX = m_players[playerId].ship->GetPosition().x;
+    msg.posY = m_players[playerId].ship->GetPosition().y;
+    msg.posZ = m_players[playerId].ship->GetPosition().z;
+    XMFLOAT4 rot = m_players[playerId].ship->GetRotation();
     msg.quatX = rot.x; msg.quatY = rot.y;
     msg.quatZ = rot.z; msg.quatW = rot.w;
 
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
+    {
+        if (id == playerId)
+            continue;
+
         m_networkManager.SendPackage(packet, data.addr);
+    }
 }
 
 void App::BroadcastSpawnMissile(uint32_t missileId)
 {
-    auto it = m_missiles.find(missileId);
-    if (it == m_missiles.end()) return;
-
     SpawnMissileMessage msg;
     msg.entityId = missileId;
-    msg.ownerId = it->second.ownerId;
-    msg.posX = it->second.posX;
-    msg.posY = it->second.posY;
-    msg.posZ = it->second.posZ;
-    msg.dirX = it->second.dirX;
-    msg.dirY = it->second.dirY;
-    msg.dirZ = it->second.dirZ;
-    msg.speed = it->second.speed;
+    msg.ownerId = m_missiles[missileId].ownerId;
+    msg.posX = m_missiles[missileId].posX;
+    msg.posY = m_missiles[missileId].posY;
+    msg.posZ = m_missiles[missileId].posZ;
+    msg.dirX = m_missiles[missileId].dirX;
+    msg.dirY = m_missiles[missileId].dirY;
+    msg.dirZ = m_missiles[missileId].dirZ;
+    msg.speed = m_missiles[missileId].speed;
 
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 

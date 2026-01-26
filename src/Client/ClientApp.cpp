@@ -114,8 +114,10 @@ void App::OnUpdate()
             0.0f
         );
 
-        if (cpuInput.IsKey(VK_UP)) localShip->Forward(dt);
-        if (cpuInput.IsKey(VK_DOWN)) localShip->Backward(dt);
+        if (cpuInput.IsKey(VK_UP)) 
+            localShip->Forward(dt);
+        if (cpuInput.IsKey(VK_DOWN)) 
+            localShip->Backward(dt);
 
         if (cpuInput.IsKeyDown(VK_LBUTTON))
             SendFireRequest();
@@ -158,9 +160,7 @@ void App::OnUpdate()
 
     std::pair<Network::Address, Network::Package> received;
     while (m_networkManager.Pull(received))
-    {
         m_dispatcher.Dispatch(received);
-    }
 }
 
 void App::OnExit()
@@ -225,14 +225,14 @@ void App::SendFireRequest()
 {
     if (!m_isConnected)
     {
-        m_message = "Impossible de tirer: non connecte";
+        m_message = "Failed to shoot : not connected";
         return;
     }
 
     Ship* localShip = m_playerManager.GetLocalShip();
     if (localShip == nullptr)
     {
-        m_message = "Impossible de tirer: pas de vaisseau";
+        m_message = "Failed to shoot : you don't have a ship";
         return;
     }
 
@@ -261,10 +261,12 @@ void App::OnShipTransform(Network::Address addr, Network::Message* msg)
         return;
 
     Player* player = m_playerManager.GetPlayer(transformMsg->entityId);
-    if (player == nullptr) return;
+    if (player == nullptr) 
+        return;
 
     Ship* ship = player->GetShip();
-    if (ship == nullptr) return;
+    if (ship == nullptr) 
+        return;
 
     ship->SetPosition(transformMsg->posX, transformMsg->posY, transformMsg->posZ);
     ship->SetRotation(transformMsg->quatX, transformMsg->quatY, 
@@ -275,16 +277,15 @@ void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
 {
     MissileTransformMessage* transformMsg = static_cast<MissileTransformMessage*>(msg);
 
-    auto it = m_missiles.find(transformMsg->entityId);
-    if (it == m_missiles.end()) return;
+    if (m_missiles.contains(transformMsg->entityId) == false)
+        return;
 
-    it->second->transform.pos.x = transformMsg->posX;
-    it->second->transform.pos.y = transformMsg->posY;
-    it->second->transform.pos.z = transformMsg->posZ;
-
-    it->second->transform.dir.x = transformMsg->dirX;
-    it->second->transform.dir.y = transformMsg->dirY;
-    it->second->transform.dir.z = transformMsg->dirZ;
+    m_missiles[transformMsg->entityId]->transform.pos.x = transformMsg->posX;
+    m_missiles[transformMsg->entityId]->transform.pos.y = transformMsg->posY;
+    m_missiles[transformMsg->entityId]->transform.pos.z = transformMsg->posZ;
+    m_missiles[transformMsg->entityId]->transform.dir.x = transformMsg->dirX;
+    m_missiles[transformMsg->entityId]->transform.dir.y = transformMsg->dirY;
+    m_missiles[transformMsg->entityId]->transform.dir.z = transformMsg->dirZ;
 }
 
 void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
@@ -327,26 +328,23 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
     {
         Player* localPlayer = m_playerManager.GetLocalPlayer();
         if (localPlayer != nullptr)
-        {
             localPlayer->DestroyShip();
-        }
     }
     else
-    {
         m_playerManager.DestroyShip(deleteMsg->entityId);
-    }
 }
 
 void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
 {
     DeleteMissileMessage* deleteMsg = static_cast<DeleteMissileMessage*>(msg);
 
-    auto it = m_missiles.find(deleteMsg->entityId);
-    if (it != m_missiles.end())
-    {
-        cpuEngine.Release(it->second);
-        m_missiles.erase(it);
-    }
+    if (m_missiles.contains(deleteMsg->entityId) == false)
+        return;
+
+    cpu_entity* entity = m_missiles[deleteMsg->entityId];
+
+    cpuEngine.Release(entity);
+    m_missiles.erase(deleteMsg->entityId);
 }
 
 void App::MissileShader(cpu_ps_io& io) 
