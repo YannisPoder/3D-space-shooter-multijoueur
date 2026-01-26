@@ -13,6 +13,7 @@ namespace Network
 	{
 		SOCKET socket;
 		std::queue<std::pair<sockaddr_in, char*>> receiveQueue;
+		std::atomic<bool> is_running = true;
 		LPCRITICAL_SECTION cs;
 
 		ReceiveQueue()

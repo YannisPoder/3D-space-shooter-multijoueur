@@ -39,12 +39,13 @@ App::App()
     CPU_CALLBACK_UPDATE(OnUpdate);
     CPU_CALLBACK_EXIT(OnExit);
     CPU_CALLBACK_RENDER(OnRender);
+
+    ShowCursor(false);
 }
 
 App::~App()
 {
-    delete m_dispatcher;
-    delete m_networkManager;
+    m_missiles.clear();
 }
 
 void App::OnStart()
@@ -56,22 +57,18 @@ void App::OnStart()
     
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
-    WSAStartup(MAKEWORD(2, 2), &m_wsaData);
-    m_networkManager = new Network::Manager();
-    m_dispatcher = new Network::Dispatcher();
+    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
+    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
+    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
+    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
+    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
+    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 
-    m_dispatcher->RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
-    m_dispatcher->RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
-    m_dispatcher->RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
-    m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
-    m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
-    m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-
-    m_serverAddr = Network::Address("10.10.137.20", 1888);
+    m_serverAddr = Network::Address("10.10.137.61", 1888);
 
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);
-    m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
+    m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
     Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
     Ship* localShip = localPlayer->SpawnShip(zone);
@@ -90,8 +87,8 @@ void App::OnStart()
         spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
         spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
 
-        Network::Package packet = m_dispatcher->CreatePackage(&spawnMsg);
-        if (!m_networkManager->SendPackage(packet, m_serverAddr))
+        Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
+        if (!m_networkManager.SendPackage(packet, m_serverAddr))
         {
             m_isConnected = false;
             m_message = "Failed to connect to server.";
@@ -103,8 +100,7 @@ void App::OnUpdate()
 {
     float dt = cpuTime.delta;
     
-    if (m_networkManager) 
-        m_networkManager->Update();
+    m_networkManager.Update();
 
     Ship* localShip = m_playerManager.GetLocalShip();
     
@@ -121,7 +117,7 @@ void App::OnUpdate()
         if (cpuInput.IsKey(VK_UP)) localShip->Forward(dt);
         if (cpuInput.IsKey(VK_DOWN)) localShip->Backward(dt);
 
-        if (cpuInput.IsKeyDown(VK_LBUTTON) || cpuInput.IsKey(VK_RBUTTON))
+        if (cpuInput.IsKeyDown(VK_LBUTTON))
             SendFireRequest();
 
         SendShipTransform();
@@ -147,8 +143,8 @@ void App::OnUpdate()
                     spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
                     spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
 
-                    Network::Package packet = m_dispatcher->CreatePackage(&spawnMsg);
-                    m_networkManager->SendPackage(packet, m_serverAddr);
+                    Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
+                    m_networkManager.SendPackage(packet, m_serverAddr);
                 }
             }
         }
@@ -161,16 +157,16 @@ void App::OnUpdate()
     cpuEngine.GetCursor(m_lastMousePos);
 
     std::pair<Network::Address, Network::Package> received;
-    while (m_networkManager->Pull(received))
+    while (m_networkManager.Pull(received))
     {
-        m_dispatcher->Dispatch(received);
+        m_dispatcher.Dispatch(received);
     }
 }
 
 void App::OnExit()
 {
-    m_missiles.clear();
-    WSACleanup();
+    for (int i = 0; i < m_missiles.size(); i++)
+        cpuEngine.Release(m_missiles[i]);
 }
 
 void App::OnRender(int pass)
@@ -221,8 +217,8 @@ void App::SendShipTransform()
     msg.quatX = rot.x; msg.quatY = rot.y;
     msg.quatZ = rot.z; msg.quatW = rot.w;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
-    m_networkManager->SendPackage(packet, m_serverAddr);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
+    m_networkManager.SendPackage(packet, m_serverAddr);
 }
 
 void App::SendFireRequest()
@@ -253,8 +249,8 @@ void App::SendFireRequest()
     msg.dirZ = entity->transform.dir.z;
     msg.speed = 50.0f;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
-    m_networkManager->SendPackage(packet, m_serverAddr);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
+    m_networkManager.SendPackage(packet, m_serverAddr);
 }
 
 void App::OnShipTransform(Network::Address addr, Network::Message* msg)

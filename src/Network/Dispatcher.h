@@ -85,7 +85,7 @@ namespace Network
 	private:
 		struct FactoryMessage
 		{
-			Message* message;
+			Message* message = nullptr;
 			std::function<void(Address, Message*)> callback;
 		};
 

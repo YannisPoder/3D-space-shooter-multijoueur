@@ -67,10 +67,9 @@ public:
 private:
     inline static App* s_pApp = nullptr;
 
-    Network::Manager* m_networkManager = nullptr;
-    Network::Dispatcher* m_dispatcher = nullptr;
+    Network::Manager m_networkManager;
+    Network::Dispatcher m_dispatcher;
     Network::Address m_bindAddr;
-    WSADATA m_wsaData = {};
 
     std::map<uint32_t, PlayerData> m_players;
     std::unordered_map<uint32_t, MissileData> m_missiles;
@@ -78,7 +77,6 @@ private:
     SpawnZone m_spawnZone;
 
     float m_missileHitRadius = 1.0f;
-    int m_missileDamage = 25;
 
     cpu_font m_font;
     std::string m_message;

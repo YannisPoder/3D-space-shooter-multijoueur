@@ -11,7 +11,7 @@ namespace Network
 		ReceiveQueue* newPtr = (ReceiveQueue*)_ptr;
 
 		char* receive = new char[PACKAGE_SIZE];
-		while (true)
+		while (newPtr->is_running.load())
 		{
 			sockaddr_in recvAddr;
 			int len = sizeof(recvAddr);
@@ -25,6 +25,8 @@ namespace Network
 				receive = new char[PACKAGE_SIZE];
 			}
 		}
+		delete[] receive;
+		return 1;
 	}
 
 	Manager::Manager()
@@ -44,7 +46,7 @@ namespace Network
 		m_receiveQueue.socket = m_s;
 
 		m_hwnd = CreateThread
-		(nullptr,
+		(	nullptr,
 			0,
 			Receive,
 			&m_receiveQueue,
@@ -194,8 +196,13 @@ namespace Network
 
 	Manager::~Manager()
 	{
+		m_receivedPackageQueue = std::queue<std::pair<Address, Package>>(); // Clear
+		m_safePackageMap.clear();
+		m_receiveQueue.is_running.store(false);
+		WaitForSingleObject(m_hwnd, INFINITE);
 		CloseHandle(m_hwnd);
 		closesocket(m_s);
+		DeleteCriticalSection(&m_cs);
 		WSACleanup();
 	}
 }

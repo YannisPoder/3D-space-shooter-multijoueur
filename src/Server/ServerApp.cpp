@@ -47,34 +47,25 @@ App::App()
 
 App::~App()
 {
-    for (auto& [id, data] : m_players)
-    {
-        delete data.ship;
-    }
-    delete m_dispatcher;
-    delete m_networkManager;
+    m_players.clear();
+    m_missiles.clear();
 }
 
 void App::OnStart()
 {
     m_font.Create(12);
 
-    // Network init
-    WSAStartup(MAKEWORD(2, 2), &m_wsaData);
-    m_networkManager = new Network::Manager();
-    m_dispatcher = new Network::Dispatcher();
-
     // Register message types
-    m_dispatcher->RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
-    m_dispatcher->RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
-    m_dispatcher->RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
-    m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
-    m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
-    m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
+    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
+    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
+    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
+    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
+    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
+    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 
     // Bind server
     m_bindAddr = Network::Address("0.0.0.0", 1888);
-    m_networkManager->Bind(m_bindAddr);
+    m_networkManager.Bind(m_bindAddr);
 
     // Setup spawn zone
     m_spawnZone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
@@ -85,10 +76,10 @@ void App::OnStart()
 void App::OnUpdate()
 {
     float dt = cpuTime.delta;
-    m_networkManager->Update();
+    m_networkManager.Update();
 
     std::pair<Network::Address, Network::Package> received;
-    while (m_networkManager->Pull(received))
+    while (m_networkManager.Pull(received))
     {
         uint32_t playerId = received.second.Header().clientID;
 
@@ -103,7 +94,7 @@ void App::OnUpdate()
             m_players[playerId].addr = received.first;
         }
 
-        m_dispatcher->Dispatch(received);
+        m_dispatcher.Dispatch(received);
     }
 
     UpdateMissiles(dt);
@@ -112,9 +103,8 @@ void App::OnUpdate()
 
 void App::OnExit()
 {
-    m_players.clear();
-    m_missiles.clear();
-    WSACleanup();
+    for (auto& [id, data] : m_players)
+        delete data.ship;
 }
 
 void App::OnRender(int pass)
@@ -305,8 +295,8 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
         existingPlayer.quatX = rot.x; existingPlayer.quatY = rot.y;
         existingPlayer.quatZ = rot.z; existingPlayer.quatW = rot.w;
 
-        Network::Package packet = m_dispatcher->CreatePackage(&existingPlayer);
-        m_networkManager->SendPackage(packet, addr);
+        Network::Package packet = m_dispatcher.CreatePackage(&existingPlayer);
+        m_networkManager.SendPackage(packet, addr);
     }
 }
 
@@ -367,12 +357,13 @@ void App::BroadcastShipTransform(uint32_t playerId)
     msg.quatX = rot.x; msg.quatY = rot.y;
     msg.quatZ = rot.z; msg.quatW = rot.w;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
     {
-        if (id == playerId) continue;
-        m_networkManager->SendPackage(packet, data.addr);
+        if (id == playerId) 
+            continue;
+        m_networkManager.SendPackage(packet, data.addr);
     }
 }
 
@@ -390,12 +381,10 @@ void App::BroadcastMissileTransform(uint32_t missileId)
     msg.dirY = it->second.dirY;
     msg.dirZ = it->second.dirZ;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
-    {
-        m_networkManager->SendPackage(packet, data.addr);
-    }
+        m_networkManager.SendPackage(packet, data.addr);
 }
 
 void App::BroadcastSpawnShip(uint32_t playerId)
@@ -412,12 +401,10 @@ void App::BroadcastSpawnShip(uint32_t playerId)
     msg.quatX = rot.x; msg.quatY = rot.y;
     msg.quatZ = rot.z; msg.quatW = rot.w;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
-    {
-        m_networkManager->SendPackage(packet, data.addr);
-    }
+        m_networkManager.SendPackage(packet, data.addr);
 }
 
 void App::BroadcastSpawnMissile(uint32_t missileId)
@@ -436,12 +423,10 @@ void App::BroadcastSpawnMissile(uint32_t missileId)
     msg.dirZ = it->second.dirZ;
     msg.speed = it->second.speed;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
-    {
-        m_networkManager->SendPackage(packet, data.addr);
-    }
+        m_networkManager.SendPackage(packet, data.addr);
 }
 
 void App::BroadcastDeleteShip(uint32_t playerId)
@@ -449,12 +434,10 @@ void App::BroadcastDeleteShip(uint32_t playerId)
     DeleteShipMessage msg;
     msg.entityId = playerId;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
-    {
-        m_networkManager->SendPackage(packet, data.addr);
-    }
+        m_networkManager.SendPackage(packet, data.addr);
 }
 
 void App::BroadcastDeleteMissile(uint32_t missileId)
@@ -462,12 +445,10 @@ void App::BroadcastDeleteMissile(uint32_t missileId)
     DeleteMissileMessage msg;
     msg.entityId = missileId;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&msg);
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
-    {
-        m_networkManager->SendPackage(packet, data.addr);
-    }
+        m_networkManager.SendPackage(packet, data.addr);
 }
 
 void App::MyPixelShader(cpu_ps_io& io) 
