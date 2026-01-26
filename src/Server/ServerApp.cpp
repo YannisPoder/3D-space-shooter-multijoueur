@@ -195,6 +195,10 @@ void App::UpdateMissiles(float dt)
         {
             toDelete.push_back(id);
         }
+        else
+        {
+			BroadcastMissileTransform(id);
+        }
     }
 
     for (uint32_t id : toDelete)
