@@ -2,6 +2,10 @@
 #include "ServerApp.h"
 #include <iostream>
 
+#define BORDER_PLUS 50.f
+#define BORDER_MINUS - BORDER_PLUS
+#define BORDER_SIZE BORDER_PLUS + BORDER_PLUS
+
 static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
     App::GetInstance().OnShipTransform(addr, msg);
@@ -68,7 +72,7 @@ void App::OnStart()
     m_networkManager.Bind(bindAddr);
 
     // Setup spawn zone
-    m_spawnZone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
+    m_spawnZone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
 
     m_message = "Server started on port 1888";
 }
@@ -179,9 +183,9 @@ void App::UpdateMissiles(float dt)
         missile.posY += missile.dirY * missile.speed * dt;
         missile.posZ += missile.dirZ * missile.speed * dt;
 
-        if (missile.posX < -200 || missile.posX > 200 ||
-            missile.posY < -200 || missile.posY > 200 ||
-            missile.posZ < -200 || missile.posZ > 200)
+        if (missile.posX < BORDER_MINUS || missile.posX > BORDER_PLUS ||
+            missile.posY < BORDER_MINUS || missile.posY > BORDER_PLUS ||
+            missile.posZ < BORDER_MINUS || missile.posZ > BORDER_PLUS)
         {
             toDelete.push_back(id);
         }
@@ -231,6 +235,16 @@ void App::CheckCollisions()
     {
         if (it->second.isAlive == false || it->second.ship == nullptr)
             continue;
+
+        XMFLOAT3 pos = it->second.ship->GetPosition();
+
+        if (pos.x < BORDER_MINUS || pos.x > BORDER_PLUS ||
+            pos.y < BORDER_MINUS || pos.y > BORDER_PLUS ||
+            pos.x < BORDER_MINUS || pos.z > BORDER_PLUS)
+        {
+            shipsToDelete.push_back(it->first);
+            continue;
+        }
 
         for (auto yt = it; yt != m_players.end(); ++yt)
         {
