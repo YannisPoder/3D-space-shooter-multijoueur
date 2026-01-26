@@ -266,7 +266,6 @@ void App::OnShipTransform(Network::Address addr, Network::Message* msg)
 
 void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
 {
-    // Server is authoritative on missiles, ignore client updates
 }
 
 void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
@@ -349,7 +348,6 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
 
 void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
 {
-    // Server is authoritative, ignore client requests
 }
 
 void App::BroadcastShipTransform(uint32_t playerId)

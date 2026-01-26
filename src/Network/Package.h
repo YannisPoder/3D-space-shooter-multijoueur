@@ -51,7 +51,7 @@ namespace Network
 		void WriteFrontBody(T&& _value, u_int _size = sizeof(T)) { WriteFrontBody(std::forward<T&>(_value), _size); }
 
 		template<typename T>
-		[[nodiscard]] T Read(u_int _start, u_int _size = sizeof(T)) { m_data.read(_start, _size); }
+		[[nodiscard]] T Read(u_int _start, u_int _size = sizeof(T)) { return m_data.read<T>(_start, _size); }
 
 		void Clear() { m_data.clear(); }
 

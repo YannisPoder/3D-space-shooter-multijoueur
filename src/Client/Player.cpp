@@ -35,8 +35,6 @@ Ship* Player::SpawnShipAt(float x, float y, float z)
 
     m_ship = new Ship(m_playerId);
     m_ship->SetPosition(x, y, z);
-    m_isAlive = true;
-
     return m_ship;
 }
 
@@ -46,7 +44,6 @@ void Player::DestroyShip()
     {
         delete m_ship;
         m_ship = nullptr;
-        m_isAlive = false;
         m_deaths++;
     }
 }

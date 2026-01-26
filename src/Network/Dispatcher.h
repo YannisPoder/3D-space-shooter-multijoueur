@@ -71,8 +71,8 @@ namespace Network
 		{
 			static_assert(std::is_base_of<Message, M>::value, "M should derived from Message");
 
-			Network::Package package = m_messageType[_msg->id()].message->Serialize((Message*)_msg);
-			package.writeFrontBody(_msg->id());
+			Network::Package package = m_messageType[_msg->Id()].message->Serialize((Message*)_msg);
+			package.WriteFrontBody(_msg->Id());
 
 			return package;
 		}

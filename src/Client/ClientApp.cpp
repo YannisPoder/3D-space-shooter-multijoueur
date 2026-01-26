@@ -227,10 +227,18 @@ void App::SendShipTransform()
 
 void App::SendFireRequest()
 {
-    if (!m_isConnected) return;
+    if (!m_isConnected)
+    {
+        m_message = "Impossible de tirer: non connecte";
+        return;
+    }
 
     Ship* localShip = m_playerManager.GetLocalShip();
-    if (localShip == nullptr) return;
+    if (localShip == nullptr)
+    {
+        m_message = "Impossible de tirer: pas de vaisseau";
+        return;
+    }
 
     SpawnMissileMessage msg;
     msg.entityId = 0;
