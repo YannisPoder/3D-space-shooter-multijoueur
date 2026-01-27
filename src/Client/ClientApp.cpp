@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ClientApp.h"
 #include <iostream>
+#include <Windows.h>
 
 static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
@@ -42,6 +43,50 @@ static void OnDisconnectRequestCallback(Network::Address addr, Network::Message*
     App::GetInstance().OnDisconnectRequest(addr, msg);
 }
 
+static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnNameMessage(addr, msg);
+}
+
+void App::ShowConnectionConsole()
+{
+    AllocConsole();
+    FILE* pFile = nullptr;
+    freopen_s(&pFile, "CONIN$", "r", stdin);
+    freopen_s(&pFile, "CONOUT$", "w", stdout);
+
+    std::cout << "========================================" << std::endl;
+    std::cout << "       Configuration de connexion       " << std::endl;
+    std::cout << "========================================" << std::endl;
+
+    std::cout << "Adresse IP du serveur (defaut: 127.0.0.1): ";
+    std::cin >> m_serverIp;
+    if (m_serverIp.empty())
+    {
+        m_serverIp = "127.0.0.1";
+    }
+    std::cout << "Port du serveur (defaut: 1888): ";
+    std::cin >> m_serverPort;
+    if (m_serverPort.empty())
+    {
+        m_serverPort = "1888";
+    }
+    std::string playerName;
+    std::cout << "Votre pseudo: ";
+    std::cin >> playerName;
+    if (playerName.empty())
+    {
+        playerName = "Player";
+    }
+
+    std::cout << std::endl;
+    std::cout << "Connexion a " << m_serverIp << ":" << m_serverPort << std::endl;
+    std::cout << "Pseudo: " << playerName << std::endl;
+    std::cout << "========================================" << std::endl;
+    FreeConsole();
+    m_message = playerName;
+}
+
 App::App()
 {
     s_pApp = this;
@@ -59,16 +104,9 @@ App::~App()
 
 void App::OnStart()
 {
-    /*AllocConsole();
-
-    FILE* f;
-    freopen_s(&f, "CONOUT$", "w", stdout);
-    freopen_s(&f, "CONIN$", "r", stdin);
-    printf("Console allocated.\n");
-    std::cout << "IP Adress: " << "\n";
-    std::cin >> m_serverIp;
-	fclose(f);
-	FreeConsole();*/
+    ShowConnectionConsole();
+    std::string playerName = m_message;
+    m_message.clear();
 
     m_font.Create(12);
     
@@ -86,25 +124,63 @@ void App::OnStart()
     m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
     m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
     m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-	m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
-	m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
+    m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
+    m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
+    m_dispatcher->RegisterMessageType<NameMessage>(OnNameMessageCallback);
 
-    m_serverAddr = Network::Address(m_serverIp, 1888);
+    int port = std::stoi(m_serverPort);
+    m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
 
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager->GetId());
 
     Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    if (localPlayer)
+    {
+        localPlayer->SetName(playerName);
+    }
 
-	ConnectMessage connectMsg;
-	connectMsg.clientId = m_playerManager.GetLocalPlayerId();
-	Network::Package connectPacket = m_dispatcher->CreatePackage(&connectMsg);
+    ConnectMessage connectMsg;
+    connectMsg.clientId = m_playerManager.GetLocalPlayerId();
+    Network::Package connectPacket = m_dispatcher->CreatePackage(&connectMsg);
     if (!m_networkManager->SendPackage(connectPacket, m_serverAddr))
     {
         m_isConnected = false;
         m_message = "Failed to connect to server.";
         return;
+    }
+}
+
+void App::SendPlayerName()
+{
+    Player* localPlayer = m_playerManager.GetLocalPlayer();
+    if (localPlayer == nullptr) return;
+
+    NameMessage nameMsg;
+    nameMsg.clientId = m_playerManager.GetLocalPlayerId();
+    nameMsg.name = localPlayer->GetName();
+
+    Network::Package packet = m_dispatcher->CreatePackage(&nameMsg);
+    m_networkManager->SendPackage(packet, m_serverAddr);
+}
+
+void App::OnNameMessage(Network::Address addr, Network::Message* msg)
+{
+    NameMessage* nameMsg = static_cast<NameMessage*>(msg);
+    uint32_t playerId = nameMsg->clientId;
+    if (playerId == m_playerManager.GetLocalPlayerId())
+        return;
+    Player* player = m_playerManager.GetPlayer(playerId);
+    if (player == nullptr)
+    {
+        player = m_playerManager.CreatePlayer(playerId);
+    }
+
+    if (player != nullptr)
+    {
+        player->SetName(nameMsg->name);
+        m_message = "Joueur " + nameMsg->name + " a rejoint!";
     }
 }
 
@@ -387,7 +463,8 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 		return;
     m_isConnected = true;
 	m_message = "Connected to server.";
-    
+
+    SendPlayerName();
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)

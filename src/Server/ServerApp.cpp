@@ -42,6 +42,11 @@ static void OnDisconnectRequestCallback(Network::Address addr, Network::Message*
     App::GetInstance().OnDisconnectRequest(addr, msg);
 }
 
+static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnNameMessage(addr, msg);
+}
+
 App::App()
 {
     s_pApp = this;
@@ -81,6 +86,7 @@ void App::OnStart()
     m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
 	m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
 	m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
+    m_dispatcher->RegisterMessageType<NameMessage>(OnNameMessageCallback);
 
     // Bind server
     m_bindAddr = Network::Address("0.0.0.0", 1888);
@@ -423,6 +429,52 @@ void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
 	Network::Package packet = m_dispatcher->CreatePackage(&responseMsg);
 	m_networkManager->SendPackage(packet, addr);
     BroadcastDeleteShip(playerId);
+}
+
+void App::OnNameMessage(Network::Address addr, Network::Message* msg)
+{
+    NameMessage* nameMsg = static_cast<NameMessage*>(msg);
+    uint32_t playerId = nameMsg->clientId;
+
+    auto it = m_players.find(playerId);
+    if (it == m_players.end()) return;
+
+    it->second.name = nameMsg->name;
+    it->second.addr = addr;
+
+    m_message = "Player " + std::to_string(playerId) + " set name: " + it->second.name;
+
+    BroadcastPlayerName(playerId);
+
+    for (auto& [id, data] : m_players)
+    {
+        if (id == playerId || !data.isConnected || data.name.empty()) continue;
+
+        NameMessage existingName;
+        existingName.clientId = id;
+        existingName.name = data.name;
+
+        Network::Package packet = m_dispatcher->CreatePackage(&existingName);
+        m_networkManager->SendPackage(packet, addr);
+    }
+}
+
+void App::BroadcastPlayerName(uint32_t playerId)
+{
+    auto it = m_players.find(playerId);
+    if (it == m_players.end()) return;
+
+    NameMessage nameMsg;
+    nameMsg.clientId = playerId;
+    nameMsg.name = it->second.name;
+
+    Network::Package packet = m_dispatcher->CreatePackage(&nameMsg);
+
+    for (auto& [id, data] : m_players)
+    {
+        if (!data.isConnected) continue;
+        m_networkManager->SendPackage(packet, data.addr);
+    }
 }
 
 void App::BroadcastShipTransform(uint32_t playerId)

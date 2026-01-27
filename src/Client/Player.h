@@ -12,6 +12,7 @@ class Player
 {
 private:
     uint32_t m_playerId;
+	std::string m_name;
     Ship* m_ship = nullptr;
     
     int m_score = 0;
@@ -21,10 +22,13 @@ public:
     Player(uint32_t playerId);
     ~Player();
 
+	void SetName(const std::string& name) { m_name = name; }
+
     uint32_t GetId() const { return m_playerId; }
     Ship* GetShip() const { return m_ship; }    
     int GetScore() const { return m_score; }
     int GetDeaths() const { return m_deaths; }
+    std::string GetName() const { return m_name; }
 
     bool IsAlive() const { return (!(m_ship == nullptr)); }
 
