@@ -8,6 +8,7 @@ private:
 	float m_health;
 	float m_maxHealth;
 	cpu_entity* m_entity;
+	cpu_mesh m_mesh;
 
 public:
 	Ship(uint32_t ownerId);

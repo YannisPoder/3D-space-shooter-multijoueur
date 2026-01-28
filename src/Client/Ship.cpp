@@ -8,17 +8,15 @@ Ship::Ship(uint32_t ownerId)
     , m_maxHealth(100.0f)
 {
     m_entity = cpuEngine.CreateEntity();
-    m_entity->pMesh = new cpu_mesh();
-    m_entity->pMesh->CreateSphere(0.2f);
+    m_mesh = cpu_mesh();
+    m_mesh.CreateSphere(0.2f);
+
+    m_entity->pMesh = &m_mesh;
 }
 
 Ship::~Ship()
 {
-    if (m_entity != nullptr)
-    {
-        cpuEngine.Release(m_entity);
-        m_entity = nullptr;
-    }
+    cpuEngine.Release(m_entity);
 }
 
 void Ship::SetPosition(float x, float y, float z)

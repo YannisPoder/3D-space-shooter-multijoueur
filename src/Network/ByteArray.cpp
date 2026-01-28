@@ -30,7 +30,7 @@ namespace Network
 
 	ByteArray& ByteArray::operator=(const ByteArray& _other)
 	{
-		delete m_data;
+		delete[] m_data;
 		m_size = _other.m_size;
 		m_capacity = _other.m_capacity;
 		m_data = new char[m_capacity];
@@ -48,7 +48,7 @@ namespace Network
 		m_capacity = m_size;
 		char* newData = new char[m_size];
 		memcpy(newData, m_data, m_size);
-		delete m_data;
+		delete[] m_data;
 		m_data = newData;
 	}
 
@@ -61,20 +61,20 @@ namespace Network
 		char* newData = new char[m_capacity];
 
 		memcpy(newData, m_data, m_size);
-		delete m_data;
+		delete[] m_data;
 		m_data = newData;
 	}
 
 	void ByteArray::clear()
 	{
 		m_size = 0;
-		delete m_data;
+		delete[] m_data;
 		m_data = new char[m_capacity];
 	}
 
 	ByteArray::~ByteArray()
 	{
-		delete m_data;
+		delete[] m_data;
 	}
 
 }

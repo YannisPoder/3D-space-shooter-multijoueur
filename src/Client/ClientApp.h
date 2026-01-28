@@ -39,10 +39,9 @@ public:
 private:
     inline static App* s_pApp = nullptr;
 
-    Network::Manager* m_networkManager = nullptr;
-    Network::Dispatcher* m_dispatcher = nullptr;
+    Network::Manager m_networkManager;
+    Network::Dispatcher m_dispatcher;
     Network::Address m_serverAddr;
-    WSADATA m_wsaData;
     bool m_isConnected = false;	
     std::string m_serverIp;
     std::string m_serverPort;
