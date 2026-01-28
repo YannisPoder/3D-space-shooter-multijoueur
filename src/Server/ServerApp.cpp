@@ -270,22 +270,18 @@ void App::CheckCollisions()
             if (playerData.ship == nullptr || !playerData.isAlive) 
                 continue;
 
-            XMFLOAT3 shipPos = playerData.ship->GetPosition();
-            float distSq = (shipPos.x - missile.posX) * (shipPos.x - missile.posX) +
-                           (shipPos.y - missile.posY) * (shipPos.y - missile.posY) +
-                           (shipPos.z - missile.posZ) * (shipPos.z - missile.posZ);
+            cpu_entity* player = playerData.ship->GetEntity();
+            XMFLOAT3 missilePos(missile.posX, missile.posY, missile.posZ);
 
-            if (distSq > m_missileHitRadius * m_missileHitRadius)
-                continue;
+            if (cpu::SphereSphere(player->sphere.center, player->sphere.radius, missilePos, m_missileHitRadius))
+            {
+                missilesToDelete.push_back(missileId);
+                shipsToDelete.push_back(playerId);
+                m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
 
-            missilesToDelete.push_back(missileId);
-                
-            shipsToDelete.push_back(playerId);
-
-            m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
-
-			m_players[missile.ownerId].score += 1;
-            m_players[playerId].deaths += 1;			
+                m_players[missile.ownerId].score += 1;
+                m_players[playerId].deaths += 1;	
+            }
         }
     }
 
@@ -312,23 +308,18 @@ void App::CheckCollisions()
             if (yt->second.isAlive == false || yt->second.ship == nullptr)
                 continue;
 
-            XMFLOAT3 shipPos1 = it->second.ship->GetPosition();
-            XMFLOAT3 shipPos2 = yt->second.ship->GetPosition();
+            cpu_entity* firstEntity = it->second.ship->GetEntity();
+            cpu_entity* secondEntity = yt->second.ship->GetEntity();
 
-            float distSq = (shipPos1.x - shipPos2.x) * (shipPos1.x - shipPos2.x) +
-                           (shipPos1.y - shipPos2.y) * (shipPos1.y - shipPos2.y) +
-                           (shipPos1.z - shipPos2.z) * (shipPos1.z - shipPos2.z);
+            if (cpu::SphereSphere(firstEntity->sphere.center, firstEntity->sphere.radius, secondEntity->sphere.center, secondEntity->sphere.radius))
+            {
+                shipsToDelete.push_back(it->first);
+                shipsToDelete.push_back(yt->first);
+                m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
 
-            if (distSq > (it->second.ship->GetTransform().sca.x * it->second.ship->GetTransform().sca.x))
-                continue;
-
-            shipsToDelete.push_back(it->first);
-            shipsToDelete.push_back(yt->first);
-
-            m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
-
-			it->second.deaths += 1;
-			yt->second.deaths += 1;
+                it->second.deaths += 1;
+			    yt->second.deaths += 1;
+            }
         }
     }
 
