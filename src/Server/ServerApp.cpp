@@ -455,7 +455,7 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
 	m_networkManager.SendPackage(packet, addr);
 
-	BroadcastPlayerStat(playerId);
+	BroadcastStartGame(playerId);
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
@@ -539,7 +539,9 @@ void App::BroadcastPlayerName(uint32_t playerId)
 
     for (auto& [id, data] : m_players)
     {
-        if (!data.isConnected) continue;
+        if (!data.isConnected) 
+            continue;
+
         m_networkManager.SendPackage(packet, data.addr);
     }
 }
@@ -562,6 +564,9 @@ void App::BroadcastShipTransform(uint32_t playerId)
         if (id == playerId) 
             continue;
 
+        if (!data.isConnected) 
+			continue;
+
         m_networkManager.SendPackage(packet, data.addr);
     }
 }
@@ -580,11 +585,19 @@ void App::BroadcastMissileTransform(uint32_t missileId)
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
+    {
+        if (!data.isConnected)
+            continue;
+    
         m_networkManager.SendPackage(packet, data.addr);
+    }        
 }
 
 void App::BroadcastSpawnShip(uint32_t playerId)
 {
+    if (m_players[playerId].ship == nullptr)
+		return;
+
     SpawnShipMessage msg;
     msg.entityId = playerId;
     msg.posX = m_players[playerId].ship->GetPosition().x;
@@ -600,6 +613,9 @@ void App::BroadcastSpawnShip(uint32_t playerId)
     {
         if (id == playerId)
             continue;
+
+        if (!data.isConnected)
+			continue;
 
         m_networkManager.SendPackage(packet, data.addr);
     }
@@ -621,7 +637,12 @@ void App::BroadcastSpawnMissile(uint32_t missileId)
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
+    {
+        if (!data.isConnected)
+			continue;
+
         m_networkManager.SendPackage(packet, data.addr);
+    }    
 }
 
 void App::BroadcastDeleteShip(uint32_t playerId)
@@ -632,7 +653,12 @@ void App::BroadcastDeleteShip(uint32_t playerId)
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
+    {
+		if (!data.isConnected)
+			continue;
+
         m_networkManager.SendPackage(packet, data.addr);
+    }
 }
 
 void App::BroadcastDeleteMissile(uint32_t missileId)
@@ -643,7 +669,12 @@ void App::BroadcastDeleteMissile(uint32_t missileId)
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
     for (auto& [id, data] : m_players)
+    {
+		if (!data.isConnected)
+			continue;
+
         m_networkManager.SendPackage(packet, data.addr);
+    }
 }
 
 void App::BroadcastPlayerStat(uint32_t playerId)
@@ -654,7 +685,62 @@ void App::BroadcastPlayerStat(uint32_t playerId)
     msg.deaths = m_players[playerId].deaths;
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
     for (auto& [id, data] : m_players)
+    {
+        if (!data.isConnected)
+			continue;
+
         m_networkManager.SendPackage(packet, data.addr);
+    }
+}
+
+void App::BroadcastStartGame(uint32_t playerId)
+{
+    for (auto& [id, data] : m_players)
+    {
+        if (id == playerId)
+            continue;
+
+		if (!data.isConnected)  
+            continue;
+        if (data.isAlive && data.ship != nullptr)
+        {
+            SpawnShipMessage spawnMsg;
+            spawnMsg.entityId = id;
+            spawnMsg.posX = data.ship->GetPosition().x;
+            spawnMsg.posY = data.ship->GetPosition().y;
+            spawnMsg.posZ = data.ship->GetPosition().z;
+            XMFLOAT4 rot = data.ship->GetRotation();
+            spawnMsg.quatX = rot.x; spawnMsg.quatY = rot.y;
+            spawnMsg.quatZ = rot.z; spawnMsg.quatW = rot.w;
+            Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
+            m_networkManager.SendPackage(packet, m_players[playerId].addr);
+		}
+        if (data.isAlive)
+        {
+			StatMessage statMsg;
+			statMsg.clientId = id;
+			statMsg.score = data.score;
+			statMsg.deaths = data.deaths;
+			Network::Package packet = m_dispatcher.CreatePackage(&statMsg);
+			m_networkManager.SendPackage(packet, m_players[playerId].addr);
+        }
+    }
+
+    for (auto& [missileId, missile] : m_missiles)
+    {
+        SpawnMissileMessage spawnMsg;
+        spawnMsg.entityId = missileId;
+        spawnMsg.ownerId = missile.ownerId;
+        spawnMsg.posX = missile.posX;
+        spawnMsg.posY = missile.posY;
+        spawnMsg.posZ = missile.posZ;
+        spawnMsg.dirX = missile.dirX;
+        spawnMsg.dirY = missile.dirY;
+        spawnMsg.dirZ = missile.dirZ;
+        spawnMsg.speed = missile.speed;
+        Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
+        m_networkManager.SendPackage(packet, m_players[playerId].addr);
+    }
 }
 
 void App::MyPixelShader(cpu_ps_io& io) 

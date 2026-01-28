@@ -159,49 +159,6 @@ void App::OnStart()
     }
 }
 
-void App::SendPlayerName()
-{
-    Player* localPlayer = m_playerManager.GetLocalPlayer();
-    if (localPlayer == nullptr) return;
-
-    NameMessage nameMsg;
-    nameMsg.clientId = m_playerManager.GetLocalPlayerId();
-    nameMsg.name = localPlayer->GetName();
-
-    Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
-    m_networkManager.SendPackage(packet, m_serverAddr);
-}
-
-void App::OnNameMessage(Network::Address addr, Network::Message* msg)
-{
-    NameMessage* nameMsg = static_cast<NameMessage*>(msg);
-    uint32_t playerId = nameMsg->clientId;
-    if (playerId == m_playerManager.GetLocalPlayerId())
-        return;
-    Player* player = m_playerManager.GetPlayer(playerId);
-    if (player == nullptr)
-    {
-        player = m_playerManager.CreatePlayer(playerId);
-    }
-
-    if (player != nullptr)
-    {
-        player->SetName(nameMsg->name);
-        m_message = "Joueur " + nameMsg->name + " a rejoint!";
-    }
-}
-
-void App::OnStatMessage(Network::Address addr, Network::Message* msg)
-{
-    StatMessage* statMsg = static_cast<StatMessage*>(msg);
-    uint32_t playerId = statMsg->clientId;
-    Player* player = m_playerManager.GetPlayer(playerId);
-    if (player == nullptr)
-        return;
-	player->SetDeaths(statMsg->deaths);
-	player->SetScore(statMsg->score);
-}
-
 void App::OnUpdate()
 {
     if (!m_isConnected)
@@ -392,6 +349,49 @@ void App::SendFireRequest()
 
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
     m_networkManager.SendPackage(packet, m_serverAddr);
+}
+
+void App::SendPlayerName()
+{
+    Player* localPlayer = m_playerManager.GetLocalPlayer();
+    if (localPlayer == nullptr) return;
+
+    NameMessage nameMsg;
+    nameMsg.clientId = m_playerManager.GetLocalPlayerId();
+    nameMsg.name = localPlayer->GetName();
+
+    Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
+    m_networkManager.SendPackage(packet, m_serverAddr);
+}
+
+void App::OnNameMessage(Network::Address addr, Network::Message* msg)
+{
+    NameMessage* nameMsg = static_cast<NameMessage*>(msg);
+    uint32_t playerId = nameMsg->clientId;
+    if (playerId == m_playerManager.GetLocalPlayerId())
+        return;
+    Player* player = m_playerManager.GetPlayer(playerId);
+    if (player == nullptr)
+    {
+        player = m_playerManager.CreatePlayer(playerId);
+    }
+
+    if (player != nullptr)
+    {
+        player->SetName(nameMsg->name);
+        m_message = "Joueur " + nameMsg->name + " a rejoint!";
+    }
+}
+
+void App::OnStatMessage(Network::Address addr, Network::Message* msg)
+{
+    StatMessage* statMsg = static_cast<StatMessage*>(msg);
+    uint32_t playerId = statMsg->clientId;
+    Player* player = m_playerManager.GetPlayer(playerId);
+    if (player == nullptr)
+        return;
+    player->SetDeaths(statMsg->deaths);
+    player->SetScore(statMsg->score);
 }
 
 void App::OnShipTransform(Network::Address addr, Network::Message* msg)

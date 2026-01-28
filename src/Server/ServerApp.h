@@ -67,6 +67,7 @@ public:
     void BroadcastDeleteMissile(uint32_t missileId);
     void BroadcastPlayerName(uint32_t playerId);
 	void BroadcastPlayerStat(uint32_t playerId);
+	void BroadcastStartGame(uint32_t playerId);
 
     void UpdateMissiles(float dt);
     void CheckCollisions();
