@@ -185,6 +185,9 @@ void App::OnRender(int pass)
                                std::to_string((int)pos.y) + ", " + 
                                std::to_string((int)pos.z) + ")";
             }
+			info += " | " + data.name;
+			info += " | Score: " + std::to_string(data.score);
+			info += " | Deaths: " + std::to_string(data.deaths);
         }
 
         cpuDevice.DrawText(&m_font, info.c_str(), 10, 10, CPU_TEXT_LEFT);
@@ -278,9 +281,6 @@ void App::CheckCollisions()
                 missilesToDelete.push_back(missileId);
                 shipsToDelete.push_back(playerId);
                 m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
-
-                m_players[missile.ownerId].score += 1;
-                m_players[playerId].deaths += 1;	
             }
         }
     }
@@ -317,8 +317,8 @@ void App::CheckCollisions()
                 shipsToDelete.push_back(yt->first);
                 m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
 
-                it->second.deaths += 1;
-			    yt->second.deaths += 1;
+				it->second.score += 1;
+				yt->second.score += 1;
             }
         }
     }
@@ -329,6 +329,7 @@ void App::CheckCollisions()
         if (m_missiles.contains(id) == false)
             continue;
 
+		m_players[m_missiles[id].ownerId].score += 1;
         m_missiles.erase(id);
         BroadcastDeleteMissile(id);
     }
@@ -341,6 +342,9 @@ void App::CheckCollisions()
         m_players[id].isAlive = false;
         delete m_players[id].ship;
         m_players[id].ship = nullptr;
+		m_players[id].deaths += 1;
+
+		BroadcastPlayerStat(id);
         BroadcastDeleteShip(id);
     }
 }

@@ -4,8 +4,6 @@
 Ship::Ship(uint32_t ownerId)
     : m_ownerId(ownerId)
     , m_speed(5.0f)
-    , m_health(100.0f)
-    , m_maxHealth(100.0f)
 {
     m_entity = cpuEngine.CreateEntity();
     m_mesh = cpu_mesh();
@@ -57,10 +55,4 @@ void Ship::AddYPR(float yaw, float pitch, float roll)
 {
     m_entity->transform.AddYPR(yaw, pitch, roll);
     m_entity->transform.up = XMFLOAT3(0, 1, 0);
-}
-
-void Ship::TakeDamage(float damage)
-{
-    m_health -= damage;
-    if (m_health < 0.0f) m_health = 0.0f;
 }

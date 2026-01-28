@@ -44,6 +44,5 @@ void Player::DestroyShip()
     {
         delete m_ship;
         m_ship = nullptr;
-        m_deaths++;
     }
 }

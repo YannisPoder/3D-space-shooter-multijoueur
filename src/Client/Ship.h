@@ -5,8 +5,6 @@ class Ship
 private:
 	uint32_t m_ownerId;
 	float m_speed;
-	float m_health;
-	float m_maxHealth;
 	cpu_entity* m_entity;
 	cpu_mesh m_mesh;
 
@@ -26,11 +24,6 @@ public:
 	void AddYPR(float yaw, float pitch = 0.0f, float roll = 0.0f);
 
 	void AnchorCamera();
-
-	float GetHealth() const { return m_health; }
-	float GetMaxHealth() const { return m_maxHealth; }
-	bool IsDead() const { return m_health <= 0.0f; }
-	void TakeDamage(float damage);
 
 	cpu_entity* GetEntity() const { return m_entity; }
 };
