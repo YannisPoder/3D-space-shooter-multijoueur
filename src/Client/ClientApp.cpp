@@ -159,8 +159,8 @@ void App::SendPlayerName()
     nameMsg.clientId = m_playerManager.GetLocalPlayerId();
     nameMsg.name = localPlayer->GetName();
 
-    Network::Package packet = m_dispatcher->CreatePackage(&nameMsg);
-    m_networkManager->SendPackage(packet, m_serverAddr);
+    Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
+    m_networkManager.SendPackage(packet, m_serverAddr);
 }
 
 void App::OnNameMessage(Network::Address addr, Network::Message* msg)
@@ -188,8 +188,8 @@ void App::OnUpdate()
     {
         ConnectMessage connectMsg;
         connectMsg.clientId = m_playerManager.GetLocalPlayerId();
-        Network::Package connectPacket = m_dispatcher->CreatePackage(&connectMsg);
-        if (!m_networkManager->SendPackage(connectPacket, m_serverAddr))
+        Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
+        if (!m_networkManager.SendPackage(connectPacket, m_serverAddr))
         {
             m_isConnected = false;
             m_message = "Failed to connect to server.";
@@ -255,8 +255,8 @@ void App::OnUpdate()
     {
 		DisconnectMessage disconnectMsg;
 		disconnectMsg.clientId = m_playerManager.GetLocalPlayerId();
-        Network::Package disconnectPacket = m_dispatcher->CreatePackage(&disconnectMsg);
-        m_networkManager->SendPackage(disconnectPacket, m_serverAddr);
+        Network::Package disconnectPacket = m_dispatcher.CreatePackage(&disconnectMsg);
+        m_networkManager.SendPackage(disconnectPacket, m_serverAddr);
     }
 
     SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
