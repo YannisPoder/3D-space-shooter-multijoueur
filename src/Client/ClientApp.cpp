@@ -3,6 +3,10 @@
 #include <iostream>
 #include <Windows.h>
 
+#ifndef CPU_PI
+#define CPU_PI 3.14159265358979323846f
+#endif
+
 static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
     App::GetInstance().OnShipTransform(addr, msg);
@@ -95,6 +99,31 @@ void App::ShowConnectionConsole()
     m_message = playerName;
 }
 
+void App::SpawnExplosion(const XMFLOAT3& position)
+{
+    cpuEngine.GetParticleData()->Create(100000);
+    cpuEngine.GetParticlePhysics()->gy = -0.5f;
+    cpu_particle_emitter* pExplosion = cpuEngine.CreateParticleEmitter();
+    pExplosion->pos = position;
+
+    pExplosion->density = 50000.0f;
+
+    pExplosion->colorMin = cpu::ToColor(255, 200, 0);
+    pExplosion->colorMax = cpu::ToColor(255, 50, 0);
+
+    pExplosion->spread = CPU_PI;
+    pExplosion->speedMin = 5.0f;
+    pExplosion->speedMax = 15.0f;
+
+    pExplosion->durationMin = 1.f;
+    pExplosion->durationMax = 1.5f;
+
+	Emitter* emitter = new Emitter();
+	emitter->emitter = *pExplosion;
+    emitter->lifetime = 0.0f;
+	m_explosions.push_back(emitter);
+}
+
 App::App()
 {
     s_pApp = this;
@@ -109,6 +138,7 @@ App::App()
 App::~App()
 {
     m_missiles.clear();
+	m_explosions.clear();
 }
 
 void App::OnStart()
@@ -191,6 +221,29 @@ void App::OnUpdate()
 
     float dt = cpuTime.delta;
     
+    if (cpuInput.IsKey(VK_LEFT))
+        SpawnExplosion(m_playerManager.GetLocalShip()->GetPosition());
+
+    auto it = m_explosions.begin();
+
+    while (it != m_explosions.end())
+    {
+        Emitter* emitter = *it;
+
+        emitter->lifetime += dt;
+
+        if (emitter->lifetime > 1.0f)
+        {
+            emitter->emitter.pData->Destroy();
+            delete emitter;
+            it = m_explosions.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+
     m_networkManager.Update();
 
     Ship* localShip = m_playerManager.GetLocalShip();
@@ -208,8 +261,7 @@ void App::OnUpdate()
         if (cpuInput.IsKey(VK_UP)) 
             localShip->Forward(dt);
         if (cpuInput.IsKey(VK_DOWN)) 
-            localShip->Backward(dt);
-
+            localShip->Backward(dt);        
         if (cpuInput.IsKeyDown(VK_LBUTTON))
             SendFireRequest();
 

@@ -4,6 +4,12 @@
 #include "PlayerManager.h"
 #include <string>
 
+struct Emitter 
+{
+	cpu_particle_emitter emitter;
+	float lifetime;
+};
+
 class App
 {
 public:
@@ -18,6 +24,7 @@ public:
     void OnRender(int pass);
 
     void ShowConnectionConsole();
+    void SpawnExplosion(const XMFLOAT3& position);
 
     void OnShipTransform(Network::Address addr, Network::Message* msg);
     void OnMissileTransform(Network::Address addr, Network::Message* msg);
@@ -51,6 +58,7 @@ private:
 
     PlayerManager m_playerManager;
     cpu_mesh m_meshShip;
+	std::vector<Emitter*> m_explosions;
 
     std::unordered_map<uint32_t, cpu_entity*> m_missiles;
     cpu_mesh m_meshMissile;
