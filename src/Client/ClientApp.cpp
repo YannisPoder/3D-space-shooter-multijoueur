@@ -118,26 +118,6 @@ void App::OnStart()
     m_message.clear();
 
     m_font.Create(12);
-
-    m_cube = cpuEngine.CreateEntity();
-    m_cube->transform.SetPosition(0.f, 0.f, 0.f);
-    m_mesh.CreateCube(50.f);
-    //for (auto& triangle : m_mesh.triangles)
-    //{
-    //    triangle.v[0].normal = XMFLOAT3(- triangle.v[0].normal.x, - triangle.v[0].normal.y, - triangle.v[0].normal.z);
-    //    triangle.v[1].normal = XMFLOAT3(- triangle.v[1].normal.x, - triangle.v[1].normal.y, - triangle.v[1].normal.z);
-    //    triangle.v[2].normal = XMFLOAT3(- triangle.v[2].normal.x, - triangle.v[2].normal.y, - triangle.v[2].normal.z);
-    //}
-
-#ifdef _DEBUG
-    m_texture.Load("../../res/Client/Asteroids.png");
-#else
-    m_texture.Load("res/Client/Asteroids.png");
-#endif
-
-    m_cube->pMesh = &m_mesh;
-    m_material.pTexture = &m_texture;
-    m_cube->pMaterial = &m_material;
     
     m_meshMissile.CreateSphere(0.2f, 10, 10);
     m_materialMissile.ps = MissileShader;
