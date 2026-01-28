@@ -9,7 +9,7 @@ Ship::Ship(uint32_t ownerId)
 {
     m_entity = cpuEngine.CreateEntity();
     m_mesh = cpu_mesh();
-    m_mesh.CreateSphere(0.2f);
+    m_mesh.CreateSphere(0.2f, 20, 20);
 
     m_entity->pMesh = &m_mesh;
 }

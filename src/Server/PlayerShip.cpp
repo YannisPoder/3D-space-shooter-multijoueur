@@ -10,7 +10,7 @@ PlayerShip::PlayerShip(uint32_t playerId)
 {
     m_entity = cpuEngine.CreateEntity();
     m_entity->pMesh = new cpu_mesh();
-    m_entity->pMesh->CreateSphere(0.2f);
+    m_entity->pMesh->CreateSphere(0.15f);
 }
 
 PlayerShip::~PlayerShip()

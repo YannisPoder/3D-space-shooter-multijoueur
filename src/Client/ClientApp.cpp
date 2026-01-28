@@ -111,7 +111,7 @@ void App::OnStart()
 
     m_font.Create(12);
     
-    m_meshMissile.CreateSphere(0.5f);
+    m_meshMissile.CreateSphere(0.2f, 10, 10);
     m_materialMissile.ps = MissileShader;
     
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
