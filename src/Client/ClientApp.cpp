@@ -176,6 +176,19 @@ void App::OnUpdate()
         }
     }
 
+    for (auto it = m_missiles.begin(); it != m_missiles.end(); )
+    {
+        if (it->second->lifetime > .5f)
+        {
+            cpuEngine.Release(it->second);
+            it = m_missiles.erase(it);
+        }
+        else
+        {
+            ++it;
+		}
+	}
+
     float dt = cpuTime.delta;
     
     m_networkManager.Update();
@@ -429,6 +442,7 @@ void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
     m_missiles[transformMsg->entityId]->transform.dir.x = transformMsg->dirX;
     m_missiles[transformMsg->entityId]->transform.dir.y = transformMsg->dirY;
     m_missiles[transformMsg->entityId]->transform.dir.z = transformMsg->dirZ;
+    m_missiles[transformMsg->entityId]->lifetime = 0;
 }
 
 void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
