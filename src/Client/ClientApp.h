@@ -28,6 +28,7 @@ public:
     void OnConnectRequest(Network::Address addr, Network::Message* msg);
     void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
     void OnNameMessage(Network::Address addr, Network::Message* msg);
+	void OnStatMessage(Network::Address addr, Network::Message* msg);
 
     void SendShipTransform();
     void SendFireRequest();

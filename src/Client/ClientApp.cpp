@@ -48,6 +48,11 @@ static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
     App::GetInstance().OnNameMessage(addr, msg);
 }
 
+static void OnStatMessageCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnStatMessage(addr, msg);
+}
+
 void App::ShowConnectionConsole()
 {
     AllocConsole();
@@ -128,6 +133,7 @@ void App::OnStart()
     m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
     m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
+	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
 
     int port = std::stoi(m_serverPort);
     m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
@@ -183,6 +189,17 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
         player->SetName(nameMsg->name);
         m_message = "Joueur " + nameMsg->name + " a rejoint!";
     }
+}
+
+void App::OnStatMessage(Network::Address addr, Network::Message* msg)
+{
+    StatMessage* statMsg = static_cast<StatMessage*>(msg);
+    uint32_t playerId = statMsg->clientId;
+    Player* player = m_playerManager.GetPlayer(playerId);
+    if (player == nullptr)
+        return;
+	player->SetDeaths(statMsg->deaths);
+	player->SetScore(statMsg->score);
 }
 
 void App::OnUpdate()
@@ -461,7 +478,6 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 		return;
     m_isConnected = true;
 	m_message = "Connected to server.";
-
     SendPlayerName();
 }
 

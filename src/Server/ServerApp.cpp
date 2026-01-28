@@ -51,6 +51,11 @@ static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
     App::GetInstance().OnNameMessage(addr, msg);
 }
 
+static void OnStatMessageCallback(Network::Address addr, Network::Message* msg)
+{
+    App::GetInstance().OnStatMessage(addr, msg);
+}
+
 App::App()
 {
     s_pApp = this;
@@ -84,6 +89,7 @@ void App::OnStart()
 	m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
 	m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
+	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
 
     // Bind server
     Network::Address bindAddr("0.0.0.0", 1888);
@@ -277,6 +283,9 @@ void App::CheckCollisions()
             shipsToDelete.push_back(playerId);
 
             m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
+
+			m_players[missile.ownerId].score += 1;
+            m_players[playerId].deaths += 1;			
         }
     }
 
@@ -317,6 +326,9 @@ void App::CheckCollisions()
             shipsToDelete.push_back(yt->first);
 
             m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
+
+			it->second.deaths += 1;
+			yt->second.deaths += 1;
         }
     }
 
@@ -447,6 +459,8 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 	responseMsg.clientId = playerId;
 	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
 	m_networkManager.SendPackage(packet, addr);
+
+	BroadcastPlayerStat(playerId);
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
@@ -460,6 +474,7 @@ void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
         delete it->second.ship;
         it->second.ship = nullptr;
     }
+    it->second.isAlive = false;
 	it->second.isConnected = false;
     m_message = "Player disconnected: " + std::to_string(playerId);
 	DisconnectMessage responseMsg;
@@ -503,6 +518,17 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
         Network::Package packet = m_dispatcher.CreatePackage(&existingName);
         m_networkManager.SendPackage(packet, addr);
     }
+}
+
+void App::OnStatMessage(Network::Address addr, Network::Message* msg)
+{
+    StatMessage* statMsg = static_cast<StatMessage*>(msg);
+    uint32_t playerId = statMsg->clientId;
+    auto it = m_players.find(playerId);
+    if (it == m_players.end()) return;
+    it->second.score = statMsg->score;
+    it->second.deaths = statMsg->deaths;
+	BroadcastPlayerStat(playerId);
 }
 
 void App::BroadcastPlayerName(uint32_t playerId)
@@ -621,6 +647,17 @@ void App::BroadcastDeleteMissile(uint32_t missileId)
 
     Network::Package packet = m_dispatcher.CreatePackage(&msg);
 
+    for (auto& [id, data] : m_players)
+        m_networkManager.SendPackage(packet, data.addr);
+}
+
+void App::BroadcastPlayerStat(uint32_t playerId)
+{
+    StatMessage msg;
+    msg.clientId = playerId;
+    msg.score = m_players[playerId].score;
+    msg.deaths = m_players[playerId].deaths;
+    Network::Package packet = m_dispatcher.CreatePackage(&msg);
     for (auto& [id, data] : m_players)
         m_networkManager.SendPackage(packet, data.addr);
 }

@@ -57,6 +57,7 @@ public:
     void OnConnectRequest(Network::Address addr, Network::Message* msg);
     void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
     void OnNameMessage(Network::Address addr, Network::Message* msg);
+	void OnStatMessage(Network::Address addr, Network::Message* msg);
 
     void BroadcastShipTransform(uint32_t playerId);
     void BroadcastMissileTransform(uint32_t missileId);
@@ -65,6 +66,7 @@ public:
     void BroadcastDeleteShip(uint32_t playerId);
     void BroadcastDeleteMissile(uint32_t missileId);
     void BroadcastPlayerName(uint32_t playerId);
+	void BroadcastPlayerStat(uint32_t playerId);
 
     void UpdateMissiles(float dt);
     void CheckCollisions();

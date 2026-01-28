@@ -287,3 +287,31 @@ struct NameMessage : Network::MessageBase<NameMessage>
         return msg;
     }
 };
+
+// ============================================================================ SCORE/DEATH MESSAGE
+
+struct StatMessage : Network::MessageBase<StatMessage>
+{
+    uint32_t clientId = 0;
+    int score = 0;
+    int deaths = 0;
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        StatMessage* self = static_cast<StatMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        package.WriteBody(self->score);
+        package.WriteBody(self->deaths);
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        StatMessage* msg = new StatMessage();
+        u_int offset = BODY_OFFSET;
+        msg->clientId = package.Read<uint32_t>(offset); offset += sizeof(uint32_t);
+        msg->score = package.Read<int>(offset); offset += sizeof(int);
+        msg->deaths = package.Read<int>(offset);
+        return msg;
+    }
+};

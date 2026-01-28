@@ -36,6 +36,8 @@ public:
     Ship* SpawnShipAt(float x, float y, float z);
     void DestroyShip();
 
+	void SetScore(int score) { m_score = score; }
+	void SetDeaths(int deaths) { m_deaths = deaths; }
     void AddScore(int points) { m_score += points; }
     void AddDeath() { m_deaths++; }
 };
