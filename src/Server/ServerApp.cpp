@@ -489,7 +489,7 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
 
 	std::string newName = nameMsg->name;
 
-    if (newName == nameMsg->name)
+    if (newName == it->second.name)
 		return;
 
     if ((newName == "" || newName.empty()) && !it->second.name.empty())
