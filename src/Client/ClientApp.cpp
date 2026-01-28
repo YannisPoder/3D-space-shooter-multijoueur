@@ -57,24 +57,25 @@ void App::ShowConnectionConsole()
 
     std::cout << "========================================" << std::endl;
     std::cout << "       Configuration de connexion       " << std::endl;
+    std::cout << "           '-' Pour Defaut              " << std::endl;
     std::cout << "========================================" << std::endl;
 
     std::cout << "Adresse IP du serveur (defaut: 127.0.0.1): ";
     std::cin >> m_serverIp;
-    if (m_serverIp.empty())
+    if (m_serverIp.empty() || m_serverIp == "-")
     {
         m_serverIp = "127.0.0.1";
     }
     std::cout << "Port du serveur (defaut: 1888): ";
     std::cin >> m_serverPort;
-    if (m_serverPort.empty())
+    if (m_serverPort.empty() || m_serverPort == "-")
     {
         m_serverPort = "1888";
     }
     std::string playerName;
     std::cout << "Votre pseudo: ";
     std::cin >> playerName;
-    if (playerName.empty())
+    if (playerName.empty() || playerName == "-")
     {
         playerName = "Player";
     }
@@ -83,6 +84,8 @@ void App::ShowConnectionConsole()
     std::cout << "Connexion a " << m_serverIp << ":" << m_serverPort << std::endl;
     std::cout << "Pseudo: " << playerName << std::endl;
     std::cout << "========================================" << std::endl;
+	fclose(stdin);
+	fclose(stdout);
     FreeConsole();
     m_message = playerName;
 }

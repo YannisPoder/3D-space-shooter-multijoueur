@@ -16,6 +16,8 @@ struct PlayerData
     bool isConnected = false;
     float isAfkTime = 0.0f;
     std::string name;
+	int score = 0;
+	int deaths = 0;
 };
 
 struct MissileData

@@ -477,6 +477,14 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
     auto it = m_players.find(playerId);
     if (it == m_players.end()) return;
 
+	std::string newName = nameMsg->name;
+
+    if (newName == nameMsg->name)
+		return;
+
+    if ((newName == "" || newName.empty()) && !it->second.name.empty())
+        newName = it->second.name;
+
     it->second.name = nameMsg->name;
     it->second.addr = addr;
 

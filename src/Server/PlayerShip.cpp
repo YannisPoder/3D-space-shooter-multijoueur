@@ -4,8 +4,6 @@
 PlayerShip::PlayerShip(uint32_t playerId)
     : m_playerId(playerId)
     , m_speed(5.0f)
-    , m_health(100.0f)
-    , m_maxHealth(100.0f)
     , m_entity(nullptr)
 {
     m_entity = cpuEngine.CreateEntity();
