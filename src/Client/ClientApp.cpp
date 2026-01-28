@@ -116,6 +116,8 @@ void App::OnStart()
     
     m_meshMissile.CreateSphere(0.2f, 10, 10);
     m_materialMissile.ps = MissileShader;
+
+    m_meshShip.CreateSpaceship();
     
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
@@ -165,6 +167,7 @@ void App::SendPlayerName()
     Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
     m_networkManager.SendPackage(packet, m_serverAddr);
 }
+
 
 void App::OnNameMessage(Network::Address addr, Network::Message* msg)
 {
@@ -272,8 +275,8 @@ void App::OnUpdate()
 
 void App::OnExit()
 {
-    for (int i = 0; i < m_missiles.size(); i++)
-        cpuEngine.Release(m_missiles[i]);
+        for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
+        cpuEngine.Release(it->second);
 }
 
 void App::OnRender(int pass)
@@ -304,7 +307,7 @@ void App::OnRender(int pass)
         }
         
         info = m_message + "\n\n" + info + "\n" + m_serverIp;
-        cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
+        cpuDevice.DrawText(&m_font, info.c_str(), cpuDevice.GetWidth() * 0.5, 10, CPU_TEXT_CENTER);
 
         XMFLOAT3 posCamera = cpuEngine.GetCamera()->transform.pos;
         std::unordered_map<uint32_t, Player*> map =  m_playerManager.GetAllPlayers();
@@ -465,9 +468,7 @@ void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
     if (m_missiles.contains(deleteMsg->entityId) == false)
         return;
 
-    cpu_entity* entity = m_missiles[deleteMsg->entityId];
-
-    cpuEngine.Release(entity);
+    cpuEngine.Release(m_missiles[deleteMsg->entityId]);
     m_missiles.erase(deleteMsg->entityId);
 }
 
