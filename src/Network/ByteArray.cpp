@@ -46,21 +46,20 @@ namespace Network
 			return;
 
 		m_capacity = m_size;
-		char* newData = new char[m_size];
-		memcpy(newData, m_data, m_size);
+		char* newData = new char[m_capacity];
+		memmove(newData, m_data, m_size);
 		delete[] m_data;
 		m_data = newData;
 	}
 
 	void ByteArray::reserve(u_int _capacity)
 	{
-		if (_capacity < m_capacity)
+		if (_capacity <= m_capacity)
 			return;
 
 		m_capacity = _capacity;
 		char* newData = new char[m_capacity];
-
-		memcpy(newData, m_data, m_size);
+		memmove(newData, m_data, m_size);
 		delete[] m_data;
 		m_data = newData;
 	}
