@@ -4,9 +4,6 @@ class PlayerShip
 {
 private:
 	uint32_t m_playerId;
-	float m_speed;
-	float m_health;
-	float m_maxHealth;
 	cpu_entity* m_entity;
 	sockaddr_in m_addr;
 
