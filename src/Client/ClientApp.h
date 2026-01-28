@@ -49,6 +49,11 @@ private:
     std::string m_serverIp;
     std::string m_serverPort;
 
+    cpu_entity* m_cube;
+    cpu_texture m_texture;
+    cpu_material m_material;
+    cpu_mesh m_mesh;
+
     PlayerManager m_playerManager;
     cpu_mesh m_meshShip;
 
