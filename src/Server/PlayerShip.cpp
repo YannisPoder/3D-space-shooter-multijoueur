@@ -7,8 +7,8 @@ PlayerShip::PlayerShip(uint32_t playerId)
     , m_entity(nullptr)
 {
     m_entity = cpuEngine.CreateEntity();
-    m_entity->pMesh = new cpu_mesh();
-    m_entity->pMesh->CreateSphere(0.15f);
+    m_entity->pMesh = cpuApp.GetMeshShip();
+    m_entity->transform.Scale(0.25f);
 }
 
 PlayerShip::~PlayerShip()

@@ -3,15 +3,12 @@
 
 Ship::Ship(uint32_t ownerId)
     : m_ownerId(ownerId)
-    , m_speed(5.0f)
 {
     m_entity = cpuEngine.CreateEntity();
-    m_mesh = cpu_mesh();
-    m_mesh.CreateSphere(0.2f, 20, 20);
-
-    m_entity->pMesh = &m_mesh;
+    m_entity->pMesh = cpuApp.GetMeshShip();
+    m_entity->transform.Scale(0.25f);
 }
-
+ 
 Ship::~Ship()
 {
     cpuEngine.Release(m_entity);

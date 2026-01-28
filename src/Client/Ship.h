@@ -4,7 +4,7 @@ class Ship
 {
 private:
 	uint32_t m_ownerId;
-	float m_speed;
+	float m_speed = 5.0f;
 	cpu_entity* m_entity;
 	cpu_mesh m_mesh;
 

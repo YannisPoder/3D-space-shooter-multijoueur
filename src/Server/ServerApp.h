@@ -74,6 +74,8 @@ public:
     bool IsPlayerNear(float x, float y, float z, float range);
     XMFLOAT3 GetRandomSpawnPosition();
 
+    cpu_mesh* GetMeshShip() { return &m_meshShip; }
+
     static void MyPixelShader(cpu_ps_io& io);
 
 private:
@@ -86,6 +88,8 @@ private:
     std::unordered_map<uint32_t, MissileData> m_missiles;
     uint32_t m_nextMissileId = 1;
     SpawnZone m_spawnZone;
+
+    cpu_mesh m_meshShip;
 
     float m_missileHitRadius = 1.0f;
 

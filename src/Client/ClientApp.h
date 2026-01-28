@@ -34,6 +34,8 @@ public:
     void SendFireRequest();
     void SendPlayerName();
 
+    cpu_mesh* GetMeshShip() { return &m_meshShip; }
+
     static void MissileShader(cpu_ps_io& io);
     static void MyPixelShader(cpu_ps_io& io);
 
@@ -48,6 +50,7 @@ private:
     std::string m_serverPort;
 
     PlayerManager m_playerManager;
+    cpu_mesh m_meshShip;
 
     std::unordered_map<uint32_t, cpu_entity*> m_missiles;
     cpu_mesh m_meshMissile;

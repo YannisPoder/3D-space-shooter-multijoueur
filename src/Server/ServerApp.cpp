@@ -79,6 +79,8 @@ void App::OnStart()
 {
     m_font.Create(12);
 
+    m_meshShip.CreateSpaceship();
+
     // Register message types
     m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
     m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);

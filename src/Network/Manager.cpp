@@ -113,8 +113,8 @@ namespace Network
 
 			if (package.Header().bodySize > PACKAGE_BODY_SIZE)
 			{
-					delete pair.second;
-					continue;
+				delete pair.second;
+				continue;
 			}
 
 			u_int crc = Crc32(pair.second + 8, PACKAGE_HEADER_SIZE - 8 + package.Header().bodySize);
@@ -200,6 +200,13 @@ namespace Network
 		m_safePackageMap.clear();
 		m_receiveQueue.is_running.store(false);
 		WaitForSingleObject(m_hwnd, INFINITE);
+
+		while (m_receiveQueue.receiveQueue.empty() == false)
+		{
+			delete[] m_receiveQueue.receiveQueue.front().second;
+			m_receiveQueue.receiveQueue.pop();
+		}
+
 		CloseHandle(m_hwnd);
 		closesocket(m_s);
 		DeleteCriticalSection(&m_cs);
