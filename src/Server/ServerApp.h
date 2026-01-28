@@ -13,6 +13,9 @@ struct PlayerData
     PlayerShip* ship = nullptr;
     Network::Address addr;
     bool isAlive = false;
+    bool isConnected = false;
+    float isAfkTime = 0.0f;
+    std::string name;
 };
 
 struct MissileData
@@ -49,6 +52,9 @@ public:
     void OnSpawnMissile(Network::Address addr, Network::Message* msg);
     void OnDeleteShip(Network::Address addr, Network::Message* msg);
     void OnDeleteMissile(Network::Address addr, Network::Message* msg);
+    void OnConnectRequest(Network::Address addr, Network::Message* msg);
+    void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
+    void OnNameMessage(Network::Address addr, Network::Message* msg);
 
     void BroadcastShipTransform(uint32_t playerId);
     void BroadcastMissileTransform(uint32_t missileId);
@@ -56,6 +62,7 @@ public:
     void BroadcastSpawnMissile(uint32_t missileId);
     void BroadcastDeleteShip(uint32_t playerId);
     void BroadcastDeleteMissile(uint32_t missileId);
+    void BroadcastPlayerName(uint32_t playerId);
 
     void UpdateMissiles(float dt);
     void CheckCollisions();

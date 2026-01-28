@@ -2,6 +2,7 @@
 #include "Network.h"
 #include "Messages.h"
 #include "PlayerManager.h"
+#include <string>
 
 class App
 {
@@ -16,15 +17,21 @@ public:
     void OnExit();
     void OnRender(int pass);
 
+    void ShowConnectionConsole();
+
     void OnShipTransform(Network::Address addr, Network::Message* msg);
     void OnMissileTransform(Network::Address addr, Network::Message* msg);
     void OnSpawnShip(Network::Address addr, Network::Message* msg);
     void OnSpawnMissile(Network::Address addr, Network::Message* msg);
     void OnDeleteShip(Network::Address addr, Network::Message* msg);
     void OnDeleteMissile(Network::Address addr, Network::Message* msg);
+    void OnConnectRequest(Network::Address addr, Network::Message* msg);
+    void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
+    void OnNameMessage(Network::Address addr, Network::Message* msg);
 
     void SendShipTransform();
     void SendFireRequest();
+    void SendPlayerName();
 
     static void MissileShader(cpu_ps_io& io);
     static void MyPixelShader(cpu_ps_io& io);
@@ -35,7 +42,9 @@ private:
     Network::Manager m_networkManager;
     Network::Dispatcher m_dispatcher;
     Network::Address m_serverAddr;
-    bool m_isConnected = false;
+    bool m_isConnected = false;	
+    std::string m_serverIp;
+    std::string m_serverPort;
 
     PlayerManager m_playerManager;
 

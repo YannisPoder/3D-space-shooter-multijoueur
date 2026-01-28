@@ -202,3 +202,88 @@ struct DeleteMissileMessage : Network::MessageBase<DeleteMissileMessage>
         return msg;
     }
 };
+
+// ============================================================================ CONNECT MESSAGE
+
+struct ConnectMessage : Network::MessageBase<ConnectMessage>
+{
+    uint32_t clientId = 0;
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        ConnectMessage* self = static_cast<ConnectMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        ConnectMessage* msg = new ConnectMessage();
+        msg->clientId = package.Read<uint32_t>(BODY_OFFSET);
+        return msg;
+    }
+};
+
+// ============================================================================ DISCONNECT MESSAGE
+
+struct DisconnectMessage : Network::MessageBase<DisconnectMessage>
+{
+    uint32_t clientId = 0;
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        DisconnectMessage* self = static_cast<DisconnectMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        DisconnectMessage* msg = new DisconnectMessage();
+        msg->clientId = package.Read<uint32_t>(BODY_OFFSET);
+        return msg;
+    }
+};
+
+// ============================================================================ NAME MESSAGE
+
+struct NameMessage : Network::MessageBase<NameMessage>
+{
+    uint32_t clientId = 0;
+    std::string name;
+
+    Network::Package Serialize(Network::Message* msg) override
+    {
+        NameMessage* self = static_cast<NameMessage*>(msg);
+        Network::Package package;
+        package.WriteBody(self->clientId);
+        
+        uint32_t nameLength = static_cast<uint32_t>(self->name.size());
+        package.WriteBody(nameLength);
+        for (uint32_t i = 0; i < nameLength; i++)
+        {
+            package.WriteBody(self->name[i]);
+        }
+        
+        package.WriteHeader(Network::Package::FLAGS::QUESTION);
+        return package;
+    }
+
+    Network::Message* Deserialize(Network::Package& package) override
+    {
+        NameMessage* msg = new NameMessage();
+        u_int offset = BODY_OFFSET;
+        
+        msg->clientId = package.Read<uint32_t>(offset); offset += sizeof(uint32_t);
+        uint32_t nameLength = package.Read<uint32_t>(offset); offset += sizeof(uint32_t);
+             
+        msg->name.resize(nameLength);
+        for (uint32_t i = 0; i < nameLength; i++)
+        {
+            msg->name[i] = package.Read<char>(offset); 
+            offset += sizeof(char);
+        }
+        
+        return msg;
+    }
+};
