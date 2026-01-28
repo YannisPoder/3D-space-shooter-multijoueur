@@ -285,7 +285,7 @@ void App::CheckCollisions()
 
         if (pos.x < BORDER_MINUS || pos.x > BORDER_PLUS ||
             pos.y < BORDER_MINUS || pos.y > BORDER_PLUS ||
-            pos.x < BORDER_MINUS || pos.z > BORDER_PLUS)
+            pos.z < BORDER_MINUS || pos.z > BORDER_PLUS)
         {
             shipsToDelete.push_back(it->first);
             continue;
