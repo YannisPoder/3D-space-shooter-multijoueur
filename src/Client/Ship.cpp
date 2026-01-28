@@ -9,9 +9,10 @@ Ship::Ship(uint32_t ownerId)
 {
     m_entity = cpuEngine.CreateEntity();
     m_mesh = cpu_mesh();
-    m_mesh.CreateSphere(0.2f, 20, 20);
+    m_mesh.CreateSpaceship();
 
     m_entity->pMesh = &m_mesh;
+    m_entity->transform.Scale(0.25f);
 }
 
 Ship::~Ship()

@@ -318,7 +318,7 @@ void App::OnRender(int pass)
             XMFLOAT2 max = box.max;
             XMFLOAT2 min = box.min;
             XMFLOAT3 posPlayer = player->GetShip()->GetEntity()->transform.pos;
-            float offset = 50.f * 1/(max.y - min.y);
+            float offset = 100.f * 1/(max.y - min.y);
 
             cpuDevice.DrawText(&m_font, name.c_str(), (max.x - min.x) / 2 + min.x, min.y - offset, CPU_TEXT_CENTER);
         }
