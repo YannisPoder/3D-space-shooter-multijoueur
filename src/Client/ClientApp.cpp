@@ -302,6 +302,23 @@ void App::OnRender(int pass)
         
         info = m_message + "\n\n" + info + "\n" + m_serverIp;
         cpuDevice.DrawText(&m_font, info.c_str(), (int)(cpuDevice.GetWidth() * 0.5f), 10, CPU_TEXT_CENTER);
+
+        XMFLOAT3 posCamera = cpuEngine.GetCamera()->transform.pos;
+        std::unordered_map<uint32_t, Player*> map =  m_playerManager.GetAllPlayers();
+        for (auto& [id, player] : map)
+        {
+            if (player->IsAlive() == false)
+                continue;
+
+            std::string name = player->GetName();
+            cpu_rectangle box = player->GetShip()->GetEntity()->box;
+            XMFLOAT2 max = box.max;
+            XMFLOAT2 min = box.min;
+            XMFLOAT3 posPlayer = player->GetShip()->GetEntity()->transform.pos;
+            float offset = 50.f * 1/(max.y - min.y);
+
+            cpuDevice.DrawText(&m_font, name.c_str(), (max.x - min.x) / 2 + min.x, min.y - offset, CPU_TEXT_CENTER);
+        }
     }
 }
 
