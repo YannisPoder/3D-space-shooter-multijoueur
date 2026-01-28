@@ -261,8 +261,10 @@ void App::OnUpdate()
 
 void App::OnExit()
 {
-        for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
+    for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
         cpuEngine.Release(it->second);
+
+    cpuEngine.Release(m_cube);
 }
 
 void App::OnRender(int pass)
