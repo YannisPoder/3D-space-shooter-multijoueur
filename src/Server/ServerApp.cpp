@@ -75,15 +75,15 @@ void App::OnStart()
     m_font.Create(12);
 
     // Register message types
-    m_dispatcher->RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
-    m_dispatcher->RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
-    m_dispatcher->RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
-    m_dispatcher->RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
-    m_dispatcher->RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
-    m_dispatcher->RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-	m_dispatcher->RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
-	m_dispatcher->RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
-    m_dispatcher->RegisterMessageType<NameMessage>(OnNameMessageCallback);
+    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
+    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
+    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
+    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
+    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
+    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
+	m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
+	m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
+    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
 
     // Bind server
     Network::Address bindAddr("0.0.0.0", 1888);
@@ -134,8 +134,8 @@ void App::OnUpdate()
             
 			DisconnectMessage disconnectMsg;
 			disconnectMsg.clientId = id;
-			Network::Package disconnectPacket = m_dispatcher->CreatePackage(&disconnectMsg);
-			m_networkManager->SendPackage(disconnectPacket, data.addr);
+			Network::Package disconnectPacket = m_dispatcher.CreatePackage(&disconnectMsg);
+			m_networkManager.SendPackage(disconnectPacket, data.addr);
 			BroadcastDeleteShip(id);
         }
 	}
@@ -297,6 +297,9 @@ void App::CheckCollisions()
 
         for (auto yt = it; yt != m_players.end(); ++yt)
         {
+            if (it == yt)
+                continue;
+
             if (yt->second.isAlive == false || yt->second.ship == nullptr)
                 continue;
 
@@ -442,8 +445,8 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
     }
 	ConnectMessage responseMsg;
 	responseMsg.clientId = playerId;
-	Network::Package packet = m_dispatcher->CreatePackage(&responseMsg);
-	m_networkManager->SendPackage(packet, addr);
+	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
+	m_networkManager.SendPackage(packet, addr);
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
@@ -461,8 +464,8 @@ void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
     m_message = "Player disconnected: " + std::to_string(playerId);
 	DisconnectMessage responseMsg;
 	responseMsg.clientId = playerId;
-	Network::Package packet = m_dispatcher->CreatePackage(&responseMsg);
-	m_networkManager->SendPackage(packet, addr);
+	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
+	m_networkManager.SendPackage(packet, addr);
     BroadcastDeleteShip(playerId);
 }
 
@@ -489,8 +492,8 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
         existingName.clientId = id;
         existingName.name = data.name;
 
-        Network::Package packet = m_dispatcher->CreatePackage(&existingName);
-        m_networkManager->SendPackage(packet, addr);
+        Network::Package packet = m_dispatcher.CreatePackage(&existingName);
+        m_networkManager.SendPackage(packet, addr);
     }
 }
 
@@ -503,12 +506,12 @@ void App::BroadcastPlayerName(uint32_t playerId)
     nameMsg.clientId = playerId;
     nameMsg.name = it->second.name;
 
-    Network::Package packet = m_dispatcher->CreatePackage(&nameMsg);
+    Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
 
     for (auto& [id, data] : m_players)
     {
         if (!data.isConnected) continue;
-        m_networkManager->SendPackage(packet, data.addr);
+        m_networkManager.SendPackage(packet, data.addr);
     }
 }
 
