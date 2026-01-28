@@ -26,12 +26,13 @@ namespace Network
 
 				m_capacity = newSize;
 				char* newData = new char[m_capacity];
-				memcpy(newData, m_data, m_size);
-				delete m_data;
+				memmove(newData, m_data, m_size);
+				delete[] m_data;
 				m_data = newData;
 			}
 
 			memcpy(m_data + m_size, &_value, _size);
+
 			m_size = newSize;
 			return true;
 		}
@@ -49,14 +50,16 @@ namespace Network
 					return false;
 
 				m_capacity = newSize;
+				char* newData = new char[m_capacity];
+				memcpy(newData + _size, m_data, m_size);
+				delete[] m_data;
+				m_data = newData;
 			}
+			else
+				memmove(m_data + _size, m_data, m_size);
 
-			char* newData = new char[m_capacity];
-			memcpy(newData, &_value, _size);
-			memcpy(newData + _size, m_data, m_size);
-			delete m_data;
+			memcpy(m_data, &_value, _size);
 
-			m_data = newData;
 			m_size = newSize;
 			return true;
 		}
