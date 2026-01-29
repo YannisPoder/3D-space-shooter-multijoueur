@@ -12,7 +12,7 @@ void App::ShowConnectionConsole()
 
     std::cout << "========================================" << std::endl;
     std::cout << "        Connexion configuration         " << std::endl;
-    std::cout << "           '-' For Default              " << std::endl;
+    std::cout << "           '-' For default              " << std::endl;
     std::cout << "========================================" << std::endl;
 
     std::cout << "Server IP address (default: 127.0.0.1): ";
@@ -45,7 +45,7 @@ void App::ShowConnectionConsole()
     m_message = playerName;
 }
 
-void App::SpawnExplosion(const XMFLOAT3& position)
+void App::SpawnExplosion(XMFLOAT3 position)
 {
     cpuEngine.GetParticleData()->Create(100000);
     cpuEngine.GetParticlePhysics()->gy = -0.5f;
@@ -57,7 +57,7 @@ void App::SpawnExplosion(const XMFLOAT3& position)
     pExplosion->colorMin = cpu::ToColor(255, 200, 0);
     pExplosion->colorMax = cpu::ToColor(255, 50, 0);
 
-    pExplosion->spread = CPU_PI;
+    //pExplosion->spread = CPU_PI;
     pExplosion->speedMin = 5.0f;
     pExplosion->speedMax = 15.0f;
 
@@ -137,10 +137,7 @@ void App::OnStart()
     m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequest);
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessage);
 	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessage);
-   
-    std::string playerName = m_message;
-    m_message.clear();
-
+    
     m_font.Create(12);
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
@@ -154,15 +151,11 @@ void App::OnStart()
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
-    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
-    if (localPlayer)
-    {
-        localPlayer->SetName(playerName);
-    }
-
     ConnectMessage connectMsg;
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
     Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
+
+    std::string playerName;
 
     do {
         ShowConnectionConsole();
@@ -177,6 +170,9 @@ void App::OnStart()
             continue;
 		}
 
+        playerName = m_message;
+        m_message.clear();
+
         int port = std::stoi(m_serverPort);
         m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
 
@@ -186,8 +182,32 @@ void App::OnStart()
             m_message = "Failed to connect to server.";
             return;
         }
-		m_isConnected = true;
+
+        float waitingTime = 0.0f;
+        std::chrono::time_point<std::chrono::steady_clock> startingTime = std::chrono::high_resolution_clock::now();
+
+        while (waitingTime < 5.0f)
+        {
+            m_networkManager.Update();
+            std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<float> delta = currentTime - startingTime;
+            startingTime = currentTime;
+            waitingTime += delta.count();
+
+            std::pair<Network::Address, Network::Package> pair;
+            while (m_networkManager.Pull(pair))
+            {
+                m_dispatcher.Dispatch(pair);
+            }
+
+            if (m_isConnected)
+                break;
+        }
+
     } while (!m_isConnected);
+
+    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    localPlayer->SetName(playerName);
 }
 
 void App::OnUpdate()
@@ -210,7 +230,7 @@ void App::OnUpdate()
         if (it->second->lifetime > .5f)
         {
             cpuEngine.Release(it->second);
-            it = m_missiles.erase(it);
+            it = m_missiles.erase(it);			
         }
         else
         {
@@ -220,8 +240,10 @@ void App::OnUpdate()
 
     float dt = cpuTime.delta;
     
-    if (cpuInput.IsKeyDown(VK_LEFT))
+    if (cpuInput.IsKeyDown(VK_LEFT) && m_playerManager.GetLocalShip() != nullptr)
+    {
         SpawnExplosion(m_playerManager.GetLocalShip()->GetPosition());
+    }
 
     auto it = m_explosions.begin();
 
