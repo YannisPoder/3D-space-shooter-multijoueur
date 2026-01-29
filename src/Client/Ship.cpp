@@ -28,11 +28,15 @@ void Ship::SetRotation(float quatX, float quatY, float quatZ, float quatW)
 void Ship::Forward(float deltaTime)
 {
     m_entity->transform.Move(m_speed * deltaTime);
+
+    ConstrictShip();
 }
 
 void Ship::Backward(float deltaTime)
 {
     m_entity->transform.Move(-m_speed * deltaTime);
+
+    ConstrictShip();
 }
 
 void Ship::AnchorCamera()
@@ -46,6 +50,17 @@ void Ship::AnchorCamera()
     
     pCamera->transform.LookTo(m_entity->transform.dir);
     pCamera->transform.AddYPR(0.0f, -0.2f, 0.0f);
+}
+
+void Ship::ConstrictShip()
+{
+    XMFLOAT3 pos = m_entity->transform.pos;
+
+    pos.x = std::clamp(pos.x, BORDER_MINUS, BORDER_PLUS);
+    pos.y = std::clamp(pos.y, BORDER_MINUS, BORDER_PLUS);
+    pos.z = std::clamp(pos.z, BORDER_MINUS, BORDER_PLUS);
+
+    m_entity->transform.SetPosition(pos.x, pos.y, pos.z);
 }
 
 void Ship::AddYPR(float yaw, float pitch, float roll)
