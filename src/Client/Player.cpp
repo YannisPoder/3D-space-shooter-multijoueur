@@ -35,6 +35,7 @@ Ship* Player::SpawnShipAt(float x, float y, float z)
 
     m_ship = new Ship(m_playerId);
     m_ship->SetPosition(x, y, z);
+	m_ship->GetEntity()->transform.LookAt(0.0f, 0.0f, 0.0f);
     return m_ship;
 }
 
