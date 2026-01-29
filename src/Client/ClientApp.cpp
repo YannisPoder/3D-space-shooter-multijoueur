@@ -3,56 +3,6 @@
 #include <iostream>
 #include <Windows.h>
 
-static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnShipTransform(addr, msg);
-}
-
-static void OnMissileTransformCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnMissileTransform(addr, msg);
-}
-
-static void OnSpawnShipCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnSpawnShip(addr, msg);
-}
-
-static void OnSpawnMissileCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnSpawnMissile(addr, msg);
-}
-
-static void OnDeleteShipCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDeleteShip(addr, msg);
-}
-
-static void OnDeleteMissileCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDeleteMissile(addr, msg);
-}
-
-static void OnConnectRequestCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnConnectRequest(addr, msg);
-}
-
-static void OnDisconnectRequestCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDisconnectRequest(addr, msg);
-}
-
-static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnNameMessage(addr, msg);
-}
-
-static void OnStatMessageCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnStatMessage(addr, msg);
-}
-
 void App::ShowConnectionConsole()
 {
     AllocConsole();
@@ -61,24 +11,24 @@ void App::ShowConnectionConsole()
     freopen_s(&pFile, "CONOUT$", "w", stdout);
 
     std::cout << "========================================" << std::endl;
-    std::cout << "       Configuration de connexion       " << std::endl;
-    std::cout << "           '-' Pour Defaut              " << std::endl;
+    std::cout << "        Connexion configuration         " << std::endl;
+    std::cout << "           '-' For default              " << std::endl;
     std::cout << "========================================" << std::endl;
 
-    std::cout << "Adresse IP du serveur (defaut: 127.0.0.1): ";
+    std::cout << "Server IP address (default: 127.0.0.1): ";
     std::cin >> m_serverIp;
     if (m_serverIp.empty() || m_serverIp == "-")
     {
         m_serverIp = "127.0.0.1";
     }
-    std::cout << "Port du serveur (defaut: 1888): ";
+    std::cout << "Server port (default: 1888): ";
     std::cin >> m_serverPort;
     if (m_serverPort.empty() || m_serverPort == "-")
     {
         m_serverPort = "1888";
     }
     std::string playerName;
-    std::cout << "Votre pseudo: ";
+    std::cout << "Your pseudo: ";
     std::cin >> playerName;
     if (playerName.empty() || playerName == "-")
     {
@@ -86,7 +36,7 @@ void App::ShowConnectionConsole()
     }
 
     std::cout << std::endl;
-    std::cout << "Connexion a " << m_serverIp << ":" << m_serverPort << std::endl;
+    std::cout << "Connexion at " << m_serverIp << ":" << m_serverPort << std::endl;
     std::cout << "Pseudo: " << playerName << std::endl;
     std::cout << "========================================" << std::endl;
 	fclose(stdin);
@@ -178,17 +128,17 @@ void App::OnStart()
 {  
     cpuEngine.GetParticleData()->Create(100000);
 
-    m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
-    m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
-    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
-    m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
-    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
-    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
-    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
-    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
-    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
-    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-
+    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransform);
+    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransform);
+    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShip);
+    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissile);
+    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShip);
+    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissile);
+    m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequest);
+    m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequest);
+    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessage);
+	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessage);
+    
     m_font.Create(12);
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
@@ -258,10 +208,7 @@ void App::OnStart()
     } while (!m_isConnected);
 
     Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
-    if (localPlayer)
-    {
-        localPlayer->SetName(playerName);
-    }
+    localPlayer->SetName(playerName);
 }
 
 void App::OnUpdate()
@@ -508,18 +455,18 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
 {
     NameMessage* nameMsg = static_cast<NameMessage*>(msg);
     uint32_t playerId = nameMsg->clientId;
-    if (playerId == m_playerManager.GetLocalPlayerId())
+    if (playerId == cpuApp.m_playerManager.GetLocalPlayerId())
         return;
-    Player* player = m_playerManager.GetPlayer(playerId);
+    Player* player = cpuApp.m_playerManager.GetPlayer(playerId);
     if (player == nullptr)
     {
-        player = m_playerManager.CreatePlayer(playerId);
+        player = cpuApp.m_playerManager.CreatePlayer(playerId);
     }
 
     if (player != nullptr)
     {
         player->SetName(nameMsg->name);
-        m_message = "Joueur " + nameMsg->name + " a rejoint!";
+        cpuApp.m_message = "Player " + nameMsg->name + " joined the game!";
     }
 }
 
@@ -527,7 +474,7 @@ void App::OnStatMessage(Network::Address addr, Network::Message* msg)
 {
     StatMessage* statMsg = static_cast<StatMessage*>(msg);
     uint32_t playerId = statMsg->clientId;
-    Player* player = m_playerManager.GetPlayer(playerId);
+    Player* player = cpuApp.m_playerManager.GetPlayer(playerId);
     if (player == nullptr)
         return;
     player->SetDeaths(statMsg->deaths);
@@ -538,10 +485,10 @@ void App::OnShipTransform(Network::Address addr, Network::Message* msg)
 {
     ShipTransformMessage* transformMsg = static_cast<ShipTransformMessage*>(msg);
 
-    if (transformMsg->entityId == m_playerManager.GetLocalPlayerId())
+    if (transformMsg->entityId == cpuApp.m_playerManager.GetLocalPlayerId())
         return;
 
-    Player* player = m_playerManager.GetPlayer(transformMsg->entityId);
+    Player* player = cpuApp.m_playerManager.GetPlayer(transformMsg->entityId);
     if (player == nullptr) 
         return;
 
@@ -558,31 +505,31 @@ void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
 {
     MissileTransformMessage* transformMsg = static_cast<MissileTransformMessage*>(msg);
 
-    if (m_missiles.contains(transformMsg->entityId) == false)
+    if (cpuApp.m_missiles.contains(transformMsg->entityId) == false)
         return;
 
-    m_missiles[transformMsg->entityId]->transform.pos.x = transformMsg->posX;
-    m_missiles[transformMsg->entityId]->transform.pos.y = transformMsg->posY;
-    m_missiles[transformMsg->entityId]->transform.pos.z = transformMsg->posZ;
-    m_missiles[transformMsg->entityId]->transform.dir.x = transformMsg->dirX;
-    m_missiles[transformMsg->entityId]->transform.dir.y = transformMsg->dirY;
-    m_missiles[transformMsg->entityId]->transform.dir.z = transformMsg->dirZ;
-    m_missiles[transformMsg->entityId]->lifetime = 0;
+    cpu_entity* missile = cpuApp.m_missiles[transformMsg->entityId];
+    
+    missile->transform.pos.x = transformMsg->posX;
+    missile->transform.pos.y = transformMsg->posY;
+    missile->transform.pos.z = transformMsg->posZ;
+    missile->transform.dir.x = transformMsg->dirX;
+    missile->transform.dir.y = transformMsg->dirY;
+    missile->transform.dir.z = transformMsg->dirZ;
+    missile->lifetime = 0;
 }
 
 void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
 {
     SpawnShipMessage* spawnMsg = static_cast<SpawnShipMessage*>(msg);
 
-    if (spawnMsg->entityId == m_playerManager.GetLocalPlayerId())
+    if (spawnMsg->entityId == cpuApp.m_playerManager.GetLocalPlayerId())
         return;
 
-    m_playerManager.SpawnShipAt(
+    cpuApp.m_playerManager.SpawnShipAt(
         spawnMsg->entityId,
         spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ
     );
-
-    m_message = "Player " + CPU_STR(spawnMsg->entityId) + " joined!";
 }
 
 void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
@@ -590,8 +537,8 @@ void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
     SpawnMissileMessage* spawnMsg = static_cast<SpawnMissileMessage*>(msg);
 
     cpu_entity* missileEntity = cpuEngine.CreateEntity();
-    missileEntity->pMesh = &m_meshMissile;
-    missileEntity->pMaterial = &m_materialMissile;
+    missileEntity->pMesh = &cpuApp.m_meshMissile;
+    missileEntity->pMaterial = &cpuApp.m_materialMissile;
     missileEntity->transform.pos.x = spawnMsg->posX;
     missileEntity->transform.pos.y = spawnMsg->posY;
     missileEntity->transform.pos.z = spawnMsg->posZ;
@@ -599,53 +546,53 @@ void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
     missileEntity->transform.dir.y = spawnMsg->dirY;
     missileEntity->transform.dir.z = spawnMsg->dirZ;
 
-    m_missiles[spawnMsg->entityId] = missileEntity;
+    cpuApp.m_missiles[spawnMsg->entityId] = missileEntity;
 }
 
 void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
 {
     DeleteShipMessage* deleteMsg = static_cast<DeleteShipMessage*>(msg);
 
-	SpawnExplosion(m_playerManager.GetPlayer(deleteMsg->entityId)->GetShip()->GetPosition());
+	SpawnExplosion(cpuApp.m_playerManager.GetPlayer(deleteMsg->entityId)->GetShip()->GetPosition());
 
-    if (deleteMsg->entityId == m_playerManager.GetLocalPlayerId())
+    if (deleteMsg->entityId == cpuApp.m_playerManager.GetLocalPlayerId())
     {
-        Player* localPlayer = m_playerManager.GetLocalPlayer();
+        Player* localPlayer = cpuApp.m_playerManager.GetLocalPlayer();
         if (localPlayer != nullptr)
             localPlayer->DestroyShip();
     }
     else
-        m_playerManager.DestroyShip(deleteMsg->entityId);
+        cpuApp.m_playerManager.DestroyShip(deleteMsg->entityId);
 }
 
 void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
 {
     DeleteMissileMessage* deleteMsg = static_cast<DeleteMissileMessage*>(msg);
 
-    if (m_missiles.contains(deleteMsg->entityId) == false)
+    if (cpuApp.m_missiles.contains(deleteMsg->entityId) == false)
         return;
 
-    cpuEngine.Release(m_missiles[deleteMsg->entityId]);
-    m_missiles.erase(deleteMsg->entityId);
+    cpuEngine.Release(cpuApp.m_missiles[deleteMsg->entityId]);
+    cpuApp.m_missiles.erase(deleteMsg->entityId);
 }
 
 void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 {
 	ConnectMessage* connectMsg = static_cast<ConnectMessage*>(msg);
-    if (connectMsg->clientId != m_playerManager.GetLocalPlayerId())
+    if (connectMsg->clientId != cpuApp.m_playerManager.GetLocalPlayerId())
 		return;
-    m_isConnected = true;
-	m_message = "Connected to server.";
-    SendPlayerName();
+    cpuApp.m_isConnected = true;
+	cpuApp.m_message = "Connected to server.";
+    cpuApp.SendPlayerName();
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
 {
 	DisconnectMessage* disconnectMsg = static_cast<DisconnectMessage*>(msg);
-    if (disconnectMsg->clientId != m_playerManager.GetLocalPlayerId())
+    if (disconnectMsg->clientId != cpuApp.m_playerManager.GetLocalPlayerId())
         return;
-    m_isConnected = false;
-	m_message = "Disconnected from server.";
+    cpuApp.m_isConnected = false;
+	cpuApp.m_message = "Disconnected from server.";
 	cpuEngine.Quit();
 }
 
