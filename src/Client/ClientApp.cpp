@@ -221,7 +221,7 @@ void App::OnUpdate()
 
     float dt = cpuTime.delta;
     
-    if (cpuInput.IsKey(VK_LEFT))
+    if (cpuInput.IsKeyDown(VK_LEFT))
         SpawnExplosion(m_playerManager.GetLocalShip()->GetPosition());
 
     auto it = m_explosions.begin();
@@ -313,7 +313,7 @@ void App::OnUpdate()
 
 void App::OnExit()
 {
-        for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
+    for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
         cpuEngine.Release(it->second);
 }
 

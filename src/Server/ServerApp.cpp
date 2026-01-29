@@ -743,10 +743,5 @@ void App::BroadcastStartGame(uint32_t playerId)
         Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
         m_networkManager.SendPackage(packet, m_players[playerId].addr);
     }
-	BroadcastPlayerName(playerId);
-}
-
-void App::MyPixelShader(cpu_ps_io& io) 
-{ 
-    io.color = io.p.color; 
+	//BroadcastPlayerName(playerId);
 }
