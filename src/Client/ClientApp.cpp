@@ -419,6 +419,12 @@ void App::OnUpdate()
         }
     }
 
+	for (auto& ship : m_playerManager.GetAllPlayers())
+    {
+        if (ship.second->IsAlive())
+			ship.second->GetShip()->AnchorEmitter();
+    }
+
     for (auto it = m_missiles.begin(); it != m_missiles.end(); )
     {
         if (it->second->lifetime > .5f)
@@ -512,8 +518,11 @@ void App::OnUpdate()
         m_networkManager.SendPackage(disconnectPacket, m_serverAddr);
     }
 
-    SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
-    cpuEngine.GetCursor(m_lastMousePos);
+    if (cpuApp.m_playerManager.GetLocalPlayer()->IsAlive()==true)
+    {
+        SetCursorPos(cpuEngine.GetWindow()->GetWidth() / 2, cpuEngine.GetWindow()->GetHeight() / 2);
+        cpuEngine.GetCursor(m_lastMousePos);
+    }
 
     std::pair<Network::Address, Network::Package> received;
     while (m_networkManager.Pull(received))

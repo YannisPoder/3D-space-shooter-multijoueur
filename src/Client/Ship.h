@@ -7,6 +7,7 @@ private:
 	float m_speed = 5.0f;
 	cpu_entity* m_entity;
 	cpu_mesh m_mesh;
+	cpu_particle_emitter* m_trailEmitter = nullptr;
 
 public:
 	Ship(uint32_t ownerId);
@@ -24,6 +25,7 @@ public:
 	void AddYPR(float yaw, float pitch = 0.0f, float roll = 0.0f);
 
 	void AnchorCamera();
+	void AnchorEmitter();
 	void ConstrictShip();
 
 	cpu_entity* GetEntity() const { return m_entity; }
