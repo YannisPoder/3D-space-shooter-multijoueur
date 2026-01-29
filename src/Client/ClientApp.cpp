@@ -354,6 +354,9 @@ void App::OnRender(int pass)
             if (player->IsAlive() == false)
                 continue;
 
+            if (player->GetShip()->GetEntity()->visible == false)
+                continue;
+
             std::string name = player->GetName();
             cpu_rectangle box = player->GetShip()->GetEntity()->box;
             XMFLOAT2 max = box.max;

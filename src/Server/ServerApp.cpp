@@ -726,6 +726,12 @@ void App::BroadcastStartGame(uint32_t playerId)
 			Network::Package packet = m_dispatcher.CreatePackage(&statMsg);
 			m_networkManager.SendPackage(packet, m_players[playerId].addr);
         }
+
+        NameMessage nameMsg;
+        nameMsg.name = data.name;
+        nameMsg.clientId = id;
+        Network::Package packet = m_dispatcher.CreatePackage(&nameMsg);
+        m_networkManager.SendPackage(packet, m_players[playerId].addr);
     }
 
     for (auto& [missileId, missile] : m_missiles)
@@ -743,5 +749,4 @@ void App::BroadcastStartGame(uint32_t playerId)
         Network::Package packet = m_dispatcher.CreatePackage(&spawnMsg);
         m_networkManager.SendPackage(packet, m_players[playerId].addr);
     }
-	//BroadcastPlayerName(playerId);
 }
