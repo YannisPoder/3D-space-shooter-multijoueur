@@ -99,7 +99,7 @@ void App::ShowConnectionConsole()
     m_message = playerName;
 }
 
-void App::SpawnExplosion(const XMFLOAT3& position)
+void App::SpawnExplosion(XMFLOAT3 position)
 {
     cpuEngine.GetParticleData()->Create(100000);
     cpuEngine.GetParticlePhysics()->gy = -0.5f;
@@ -111,7 +111,7 @@ void App::SpawnExplosion(const XMFLOAT3& position)
     pExplosion->colorMin = cpu::ToColor(255, 200, 0);
     pExplosion->colorMax = cpu::ToColor(255, 50, 0);
 
-    pExplosion->spread = CPU_PI;
+    //pExplosion->spread = CPU_PI;
     pExplosion->speedMin = 5.0f;
     pExplosion->speedMax = 15.0f;
 
@@ -287,7 +287,7 @@ void App::OnUpdate()
         if (it->second->lifetime > .5f)
         {
             cpuEngine.Release(it->second);
-            it = m_missiles.erase(it);
+            it = m_missiles.erase(it);			
         }
         else
         {
@@ -297,8 +297,10 @@ void App::OnUpdate()
 
     float dt = cpuTime.delta;
     
-    if (cpuInput.IsKeyDown(VK_LEFT))
+    if (cpuInput.IsKeyDown(VK_LEFT) && m_playerManager.GetLocalShip() != nullptr)
+    {
         SpawnExplosion(m_playerManager.GetLocalShip()->GetPosition());
+    }
 
     auto it = m_explosions.begin();
 

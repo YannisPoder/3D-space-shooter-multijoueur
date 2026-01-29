@@ -24,7 +24,7 @@ public:
     void OnRender(int pass);
 
     void ShowConnectionConsole();
-    void SpawnExplosion(const XMFLOAT3& position);
+    void SpawnExplosion(XMFLOAT3 position);
 
 	bool IsIpAddress(const std::string& ip);
 	bool IsPortNumber(const std::string& port);

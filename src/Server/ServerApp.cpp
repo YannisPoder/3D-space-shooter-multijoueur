@@ -178,6 +178,8 @@ void App::OnRender(int pass)
         info += "\n\n--- Joueurs ---";
         for (auto& [id, data] : m_players)
         {
+            if (!data.isConnected)
+				continue;
             info += "\n[" + std::to_string(id) + "] ";
             info += data.isAlive ? "ALIVE" : "DEAD";
             if (data.ship != nullptr)
