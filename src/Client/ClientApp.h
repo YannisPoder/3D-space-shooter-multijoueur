@@ -6,7 +6,7 @@
 
 struct Emitter 
 {
-	cpu_particle_emitter emitter;
+	cpu_particle_emitter* emitter;
 	float lifetime;
 };
 
@@ -61,7 +61,7 @@ private:
 
     PlayerManager m_playerManager;
     cpu_mesh m_meshShip;
-	std::vector<Emitter*> m_explosions;
+	std::vector<Emitter> m_explosions;
 
     std::unordered_map<uint32_t, cpu_entity*> m_missiles;
     cpu_mesh m_meshMissile;

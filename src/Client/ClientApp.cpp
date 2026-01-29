@@ -101,26 +101,25 @@ void App::ShowConnectionConsole()
 
 void App::SpawnExplosion(XMFLOAT3 position)
 {
-    cpuEngine.GetParticleData()->Create(100000);
-    cpuEngine.GetParticlePhysics()->gy = -0.5f;
+
     cpu_particle_emitter* pExplosion = cpuEngine.CreateParticleEmitter();
     pExplosion->pos = position;
 
-    pExplosion->density = 50000.0f;
+    pExplosion->density = 500.0f;
 
     pExplosion->colorMin = cpu::ToColor(255, 200, 0);
     pExplosion->colorMax = cpu::ToColor(255, 50, 0);
 
-    //pExplosion->spread = CPU_PI;
+    pExplosion->spread = CPU_PI;
     pExplosion->speedMin = 5.0f;
     pExplosion->speedMax = 15.0f;
 
     pExplosion->durationMin = 1.f;
     pExplosion->durationMax = 1.5f;
 
-	Emitter* emitter = new Emitter();
-	emitter->emitter = *pExplosion;
-    emitter->lifetime = 0.0f;
+    Emitter emitter;
+	emitter.emitter = pExplosion;
+	emitter.lifetime = 0.0f;	
 	m_explosions.push_back(emitter);
 }
 
@@ -181,6 +180,8 @@ App::~App()
 
 void App::OnStart()
 {  
+    cpuEngine.GetParticleData()->Create(100000);
+
     m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
     m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
@@ -296,24 +297,18 @@ void App::OnUpdate()
 	}
 
     float dt = cpuTime.delta;
-    
-    if (cpuInput.IsKeyDown(VK_LEFT) && m_playerManager.GetLocalShip() != nullptr)
-    {
-        SpawnExplosion(m_playerManager.GetLocalShip()->GetPosition());
-    }
 
     auto it = m_explosions.begin();
 
     while (it != m_explosions.end())
     {
-        Emitter* emitter = *it;
+		Emitter& emitter = *it;
 
-        emitter->lifetime += dt;
+        emitter.lifetime += dt;
 
-        if (emitter->lifetime > 1.0f)
+        if (emitter.lifetime > 1.0f)
         {
-            emitter->emitter.pData->Destroy();
-            delete emitter;
+			cpuEngine.Release(emitter.emitter);
             it = m_explosions.erase(it);
         }
         else
@@ -393,6 +388,7 @@ void App::OnExit()
 {
     for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
         cpuEngine.Release(it->second);
+	m_explosions.clear();
 }
 
 void App::OnRender(int pass)
@@ -613,6 +609,8 @@ void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
 void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
 {
     DeleteShipMessage* deleteMsg = static_cast<DeleteShipMessage*>(msg);
+
+	SpawnExplosion(m_playerManager.GetPlayer(deleteMsg->entityId)->GetShip()->GetPosition());
 
     if (deleteMsg->entityId == m_playerManager.GetLocalPlayerId())
     {
