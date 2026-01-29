@@ -27,7 +27,6 @@ ide
 *.lai
 *.la
 *.a
-*.lib
 
 # Executables
 *.out
