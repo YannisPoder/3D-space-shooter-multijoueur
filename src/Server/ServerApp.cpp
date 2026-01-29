@@ -2,56 +2,6 @@
 #include "ServerApp.h"
 #include <iostream>
 
-static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnShipTransform(addr, msg);
-}
-
-static void OnMissileTransformCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnMissileTransform(addr, msg);
-}
-
-static void OnSpawnShipCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnSpawnShip(addr, msg);
-}
-
-static void OnSpawnMissileCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnSpawnMissile(addr, msg);
-}
-
-static void OnDeleteShipCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDeleteShip(addr, msg);
-}
-
-static void OnDeleteMissileCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDeleteMissile(addr, msg);
-}
-
-static void OnConnectRequestCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnConnectRequest(addr, msg);
-}
-
-static void OnDisconnectRequestCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnDisconnectRequest(addr, msg);
-}
-
-static void OnNameMessageCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnNameMessage(addr, msg);
-}
-
-static void OnStatMessageCallback(Network::Address addr, Network::Message* msg)
-{
-    App::GetInstance().OnStatMessage(addr, msg);
-}
-
 App::App()
 {
     s_pApp = this;
@@ -78,16 +28,16 @@ void App::OnStart()
     m_meshShip.CreateSpaceship();
 
     // Register message types
-    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
-    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
-    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
-    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
-    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
-    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-	m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
-	m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
-    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
-	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
+    m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransform);
+    m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransform);
+    m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShip);
+    m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissile);
+    m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShip);
+    m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissile);
+	m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequest);
+	m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequest);
+    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessage);
+	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessage);
 
     // Bind server
     Network::Address bindAddr("0.0.0.0", 1888);
@@ -110,7 +60,7 @@ void App::OnUpdate()
         uint32_t playerId = received.second.Header().clientID;
 		m_players[playerId].isAfkTime = 0.0f;
 
-        if (m_players.find(playerId) == m_players.end())
+        if (m_players.contains(playerId) == false)
         {
             m_players[playerId] = PlayerData();
             m_players[playerId].addr = received.first;
@@ -345,15 +295,15 @@ void App::OnShipTransform(Network::Address addr, Network::Message* msg)
     ShipTransformMessage* transformMsg = static_cast<ShipTransformMessage*>(msg);
     uint32_t playerId = transformMsg->entityId;
 
-    auto it = m_players.find(playerId);
-    if (it == m_players.end() || it->second.ship == nullptr)
+    auto it = cpuApp.m_players.find(playerId);
+    if (it == cpuApp.m_players.end() || it->second.ship == nullptr)
         return;
 
     it->second.ship->SetPosition(transformMsg->posX, transformMsg->posY, transformMsg->posZ);
     it->second.ship->SetRotation(transformMsg->quatX, transformMsg->quatY, 
                                  transformMsg->quatZ, transformMsg->quatW);
 
-    BroadcastShipTransform(playerId);
+    cpuApp.BroadcastShipTransform(playerId);
 }
 
 void App::OnMissileTransform(Network::Address addr, Network::Message* msg)
@@ -365,25 +315,25 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
     SpawnShipMessage* spawnMsg = static_cast<SpawnShipMessage*>(msg);
     uint32_t playerId = spawnMsg->entityId;
 
-    if (m_players[playerId].ship != nullptr)
-        delete m_players[playerId].ship;
+    PlayerData* data =  &cpuApp.m_players[playerId];
+    delete data->ship;
 
-    m_players[playerId].ship = new PlayerShip(playerId);
-    m_players[playerId].ship->SetPosition(spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ);
-    m_players[playerId].ship->SetRotation(spawnMsg->quatX, spawnMsg->quatY, spawnMsg->quatZ, spawnMsg->quatW);
-    m_players[playerId].isAlive = true;
-    m_players[playerId].addr = addr;
+    data->ship = new PlayerShip(playerId);
+    data->ship->SetPosition(spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ);
+    data->ship->SetRotation(spawnMsg->quatX, spawnMsg->quatY, spawnMsg->quatZ, spawnMsg->quatW);
+    data->isAlive = true;
+    data->addr = addr;
 
-    m_message = "Player " + std::to_string(playerId) + " spawned";
+    cpuApp.m_message = "Player " + std::to_string(playerId) + " spawned";
 
-    BroadcastSpawnShip(playerId);
+    cpuApp.BroadcastSpawnShip(playerId);
 }
 
 void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
 {
     SpawnMissileMessage* spawnMsg = static_cast<SpawnMissileMessage*>(msg);
 
-    uint32_t missileId = m_nextMissileId++;
+    uint32_t missileId = cpuApp.m_nextMissileId++;
 
     MissileData missile;
     missile.ownerId = spawnMsg->ownerId;
@@ -395,9 +345,9 @@ void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)
     missile.dirZ = spawnMsg->dirZ;
     missile.speed = spawnMsg->speed;
 
-    m_missiles[missileId] = missile;
+    cpuApp.m_missiles[missileId] = missile;
 
-    BroadcastSpawnMissile(missileId);
+    cpuApp.BroadcastSpawnMissile(missileId);
 }
 
 void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
@@ -405,8 +355,8 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
     DeleteShipMessage* deleteMsg = static_cast<DeleteShipMessage*>(msg);
     uint32_t playerId = deleteMsg->entityId;
 
-    auto it = m_players.find(playerId);
-    if (it == m_players.end()) return;
+    auto it = cpuApp.m_players.find(playerId);
+    if (it == cpuApp.m_players.end()) return;
 
     if (it->second.ship != nullptr)
     {
@@ -415,7 +365,7 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
     }
     it->second.isAlive = false;
 
-    BroadcastDeleteShip(playerId);
+    cpuApp.BroadcastDeleteShip(playerId);
 }
 
 void App::OnDeleteMissile(Network::Address addr, Network::Message* msg)
@@ -426,35 +376,38 @@ void App::OnConnectRequest(Network::Address addr, Network::Message* msg)
 {
     ConnectMessage* connectMsg = static_cast<ConnectMessage*>(msg);
     uint32_t playerId = connectMsg->clientId;
-    if (m_players.find(playerId) == m_players.end())
+    
+    if (cpuApp.m_players.contains(playerId) == false)
     {
-        m_players[playerId] = PlayerData();
-        m_players[playerId].addr = addr;
-		m_players[playerId].isConnected = true;
-		m_players[playerId].isAfkTime = 0.0f;
-        m_message = "New player connected: " + std::to_string(playerId);
+        PlayerData* data = &cpuApp.m_players[playerId];
+        *data = PlayerData();
+        data->addr = addr;
+		data->isConnected = true;
+		data->isAfkTime = 0.0f;
+        cpuApp.m_message = "New player connected: " + std::to_string(playerId);
     }
     else
     {
-        m_players[playerId].addr = addr;
-	    m_players[playerId].isConnected = true;
-		m_players[playerId].isAfkTime = 0.0f;
-		m_message = "Player reconnected: " + std::to_string(playerId);
+        PlayerData* data = &cpuApp.m_players[playerId];
+        data->addr = addr;
+	    data->isConnected = true;
+	    data->isAfkTime = 0.0f;
+		cpuApp.m_message = "Player reconnected: " + std::to_string(playerId);
     }
 	ConnectMessage responseMsg;
 	responseMsg.clientId = playerId;
-	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
-	m_networkManager.SendPackage(packet, addr);
+	Network::Package packet = cpuApp.m_dispatcher.CreatePackage(&responseMsg);
+	cpuApp.m_networkManager.SendPackage(packet, addr);
 
-	BroadcastStartGame(playerId);
+	cpuApp.BroadcastStartGame(playerId);
 }
 
 void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
 {
     DisconnectMessage* disconnectMsg = static_cast<DisconnectMessage*>(msg);
     uint32_t playerId = disconnectMsg->clientId;
-    auto it = m_players.find(playerId);
-    if (it == m_players.end()) return;
+    auto it = cpuApp.m_players.find(playerId);
+    if (it == cpuApp.m_players.end()) return;
     if (it->second.ship != nullptr)
     {
         delete it->second.ship;
@@ -462,12 +415,12 @@ void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
     }
     it->second.isAlive = false;
 	it->second.isConnected = false;
-    m_message = "Player disconnected: " + std::to_string(playerId);
+    cpuApp.m_message = "Player disconnected: " + std::to_string(playerId);
 	DisconnectMessage responseMsg;
 	responseMsg.clientId = playerId;
-	Network::Package packet = m_dispatcher.CreatePackage(&responseMsg);
-	m_networkManager.SendPackage(packet, addr);
-    BroadcastDeleteShip(playerId);
+	Network::Package packet = cpuApp.m_dispatcher.CreatePackage(&responseMsg);
+	cpuApp.m_networkManager.SendPackage(packet, addr);
+    cpuApp.BroadcastDeleteShip(playerId);
 }
 
 void App::OnNameMessage(Network::Address addr, Network::Message* msg)
@@ -475,8 +428,8 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
     NameMessage* nameMsg = static_cast<NameMessage*>(msg);
     uint32_t playerId = nameMsg->clientId;
 
-    auto it = m_players.find(playerId);
-    if (it == m_players.end()) return;
+    auto it = cpuApp.m_players.find(playerId);
+    if (it == cpuApp.m_players.end()) return;
 
 	std::string newName = nameMsg->name;
 
@@ -489,11 +442,11 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
     it->second.name = nameMsg->name;
     it->second.addr = addr;
 
-    m_message = "Player " + std::to_string(playerId) + " set name: " + it->second.name;
+    cpuApp.m_message = "Player " + std::to_string(playerId) + " set name: " + it->second.name;
 
-    BroadcastPlayerName(playerId);
+    cpuApp.BroadcastPlayerName(playerId);
 
-    for (auto& [id, data] : m_players)
+    for (auto& [id, data] : cpuApp.m_players)
     {
         if (id == playerId || !data.isConnected || data.name.empty()) continue;
 
@@ -501,8 +454,8 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
         existingName.clientId = id;
         existingName.name = data.name;
 
-        Network::Package packet = m_dispatcher.CreatePackage(&existingName);
-        m_networkManager.SendPackage(packet, addr);
+        Network::Package packet = cpuApp.m_dispatcher.CreatePackage(&existingName);
+       cpuApp.m_networkManager.SendPackage(packet, addr);
     }
 }
 
@@ -510,11 +463,11 @@ void App::OnStatMessage(Network::Address addr, Network::Message* msg)
 {
     StatMessage* statMsg = static_cast<StatMessage*>(msg);
     uint32_t playerId = statMsg->clientId;
-    auto it = m_players.find(playerId);
-    if (it == m_players.end()) return;
+    auto it = cpuApp.m_players.find(playerId);
+    if (it == cpuApp.m_players.end()) return;
     it->second.score = statMsg->score;
     it->second.deaths = statMsg->deaths;
-	BroadcastPlayerStat(playerId);
+	cpuApp.BroadcastPlayerStat(playerId);
 }
 
 void App::BroadcastPlayerName(uint32_t playerId)

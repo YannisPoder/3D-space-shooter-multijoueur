@@ -49,16 +49,16 @@ public:
     void OnExit();
     void OnRender(int pass);
 
-    void OnShipTransform(Network::Address addr, Network::Message* msg);
-    void OnMissileTransform(Network::Address addr, Network::Message* msg);
-    void OnSpawnShip(Network::Address addr, Network::Message* msg);
-    void OnSpawnMissile(Network::Address addr, Network::Message* msg);
-    void OnDeleteShip(Network::Address addr, Network::Message* msg);
-    void OnDeleteMissile(Network::Address addr, Network::Message* msg);
-    void OnConnectRequest(Network::Address addr, Network::Message* msg);
-    void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
-    void OnNameMessage(Network::Address addr, Network::Message* msg);
-	void OnStatMessage(Network::Address addr, Network::Message* msg);
+    static void OnShipTransform(Network::Address addr, Network::Message* msg);
+    static void OnMissileTransform(Network::Address addr, Network::Message* msg);
+    static void OnSpawnShip(Network::Address addr, Network::Message* msg);
+    static void OnSpawnMissile(Network::Address addr, Network::Message* msg);
+    static void OnDeleteShip(Network::Address addr, Network::Message* msg);
+    static void OnDeleteMissile(Network::Address addr, Network::Message* msg);
+    static void OnConnectRequest(Network::Address addr, Network::Message* msg);
+    static void OnDisconnectRequest(Network::Address addr, Network::Message* msg);
+    static void OnNameMessage(Network::Address addr, Network::Message* msg);
+	static void OnStatMessage(Network::Address addr, Network::Message* msg);
 
     void BroadcastShipTransform(uint32_t playerId);
     void BroadcastMissileTransform(uint32_t missileId);
