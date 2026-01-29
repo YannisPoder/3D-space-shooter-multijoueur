@@ -24,6 +24,7 @@ public:
     void OnRender(int pass);
 
     void ShowConnectionConsole();
+	void Connection();
     void SpawnExplosion(XMFLOAT3 position);
 
 	bool IsIpAddress(const std::string& ip);
@@ -45,9 +46,10 @@ public:
     void SendPlayerName();
 
     cpu_mesh* GetMeshShip() { return &m_meshShip; }
+    cpu_material* GetMaterialShip() { return &m_materialShip; }
 
     static void MissileShader(cpu_ps_io& io);
-    static void MyPixelShader(cpu_ps_io& io);
+    static void ShipShader(cpu_ps_io& io);
 
 private:
     inline static App* s_pApp = nullptr;
@@ -61,6 +63,7 @@ private:
 
     PlayerManager m_playerManager;
     cpu_mesh m_meshShip;
+	cpu_material m_materialShip;
 	std::vector<Emitter> m_explosions;
 
     std::unordered_map<uint32_t, cpu_entity*> m_missiles;
@@ -68,6 +71,7 @@ private:
     cpu_material m_materialMissile;
 
     cpu_font m_font;
+	cpu_font m_redfont;
     XMFLOAT2 m_lastMousePos = {};
     std::string m_message;
 };
