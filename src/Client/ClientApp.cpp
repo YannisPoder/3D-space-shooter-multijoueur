@@ -69,6 +69,28 @@ void App::SpawnExplosion(XMFLOAT3 position)
 	m_explosions.push_back(emitter);
 }
 
+void App::SpawnEarth(SpawnZone zone)
+{
+    Planet earth;
+    earth.name = "Earth";
+    m_planets.push_back(earth);
+
+	Planet& planet = m_planets.back();
+
+    cpu_entity* earthEntity = cpuEngine.CreateEntity();
+	
+    planet.mesh.CreateSphere(25.0f, 20, 20);
+	
+    planet.texture.Load("earth.png");
+    planet.material.pTexture = &planet.texture;
+	earthEntity->pMesh = &planet.mesh;
+	earthEntity->pMaterial = &planet.material;
+
+    planet.entity = earthEntity;
+    planet.entity->transform.pos.x = zone.maxX;
+    
+}
+
 bool App::IsIpAddress(const std::string& ip)
 {
     int segments = 0;
@@ -151,6 +173,7 @@ void App::OnStart()
     SpawnZone zone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
+	cpuApp.SpawnEarth(zone);
 
     ConnectMessage connectMsg;
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
