@@ -253,6 +253,9 @@ void App::OnStart()
             {
                 m_dispatcher.Dispatch(pair);
             }
+
+            if (m_isConnected)
+                break;
         }
 
     } while (!m_isConnected);
