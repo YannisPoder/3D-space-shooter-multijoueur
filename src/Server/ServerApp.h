@@ -26,6 +26,7 @@ struct MissileData
     float posX = 0, posY = 0, posZ = 0;
     float dirX = 0, dirY = 0, dirZ = 1;
     float speed = 50.0f;
+    float lifetime = 0.0f;
 };
 
 struct SpawnZone

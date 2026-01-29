@@ -2,10 +2,6 @@
 #include "ServerApp.h"
 #include <iostream>
 
-#define BORDER_PLUS 50.f
-#define BORDER_MINUS - BORDER_PLUS
-#define BORDER_SIZE BORDER_PLUS + BORDER_PLUS
-
 static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
     App::GetInstance().OnShipTransform(addr, msg);
@@ -241,18 +237,19 @@ void App::UpdateMissiles(float dt)
 
     for (auto& [id, missile] : m_missiles)
     {
+        if (missile.lifetime > 5.0f)
+        {
+            toDelete.push_back(id);
+            continue;
+        }
+
+        missile.lifetime += dt;
+
         missile.posX += missile.dirX * missile.speed * dt;
         missile.posY += missile.dirY * missile.speed * dt;
         missile.posZ += missile.dirZ * missile.speed * dt;
 
-        if (missile.posX < BORDER_MINUS || missile.posX > BORDER_PLUS ||
-            missile.posY < BORDER_MINUS || missile.posY > BORDER_PLUS ||
-            missile.posZ < BORDER_MINUS || missile.posZ > BORDER_PLUS)
-        {
-            toDelete.push_back(id);
-        }
-        else
-			BroadcastMissileTransform(id);
+		BroadcastMissileTransform(id);
     }
 
     for (uint32_t id : toDelete)
@@ -295,14 +292,6 @@ void App::CheckCollisions()
             continue;
 
         XMFLOAT3 pos = it->second.ship->GetPosition();
-
-        if (pos.x < BORDER_MINUS || pos.x > BORDER_PLUS ||
-            pos.y < BORDER_MINUS || pos.y > BORDER_PLUS ||
-            pos.z < BORDER_MINUS || pos.z > BORDER_PLUS)
-        {
-            shipsToDelete.push_back(it->first);
-            continue;
-        }
 
         for (auto yt = it; yt != m_players.end(); ++yt)
         {
