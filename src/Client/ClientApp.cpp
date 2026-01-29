@@ -411,6 +411,12 @@ void App::OnUpdate()
         }
     }
 
+	for (auto& ship : m_playerManager.GetAllPlayers())
+    {
+        if (ship.second->IsAlive())
+			ship.second->GetShip()->AnchorEmitter();
+    }
+
     for (auto it = m_missiles.begin(); it != m_missiles.end(); )
     {
         if (it->second->lifetime > .5f)
