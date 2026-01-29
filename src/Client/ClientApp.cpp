@@ -181,17 +181,17 @@ App::~App()
 
 void App::OnStart()
 {  
+    m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
+    m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
+    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
+    m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
     m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
     m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
     m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
     m_dispatcher.RegisterMessageType<SpawnMissileMessage>(OnSpawnMissileCallback);
     m_dispatcher.RegisterMessageType<DeleteShipMessage>(OnDeleteShipCallback);
     m_dispatcher.RegisterMessageType<DeleteMissileMessage>(OnDeleteMissileCallback);
-    m_dispatcher.RegisterMessageType<ConnectMessage>(OnConnectRequestCallback);
-    m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
-    m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
-	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
-   
+
     m_font.Create(12);
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
@@ -209,6 +209,8 @@ void App::OnStart()
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
     Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
 
+    std::string playerName;
+
     do {
         ShowConnectionConsole();
 
@@ -222,6 +224,9 @@ void App::OnStart()
             continue;
 		}
 
+        playerName = m_message;
+        m_message.clear();
+
         int port = std::stoi(m_serverPort);
         m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
 
@@ -231,11 +236,26 @@ void App::OnStart()
             m_message = "Failed to connect to server.";
             return;
         }
-		m_isConnected = true;
-    } while (!m_isConnected);
 
-    std::string playerName = m_message;
-    m_message.clear();
+        float waitingTime = 0.0f;
+        std::chrono::time_point<std::chrono::steady_clock> startingTime = std::chrono::high_resolution_clock::now();
+
+        while (waitingTime < 5.0f)
+        {
+            m_networkManager.Update();
+            std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<float> delta = currentTime - startingTime;
+            startingTime = currentTime;
+            waitingTime += delta.count();
+
+            std::pair<Network::Address, Network::Package> pair;
+            while (m_networkManager.Pull(pair))
+            {
+                m_dispatcher.Dispatch(pair);
+            }
+        }
+
+    } while (!m_isConnected);
 
     Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
     if (localPlayer)
