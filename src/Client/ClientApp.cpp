@@ -192,9 +192,6 @@ void App::OnStart()
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
 	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
    
-    std::string playerName = m_message;
-    m_message.clear();
-
     m_font.Create(12);
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
@@ -207,12 +204,6 @@ void App::OnStart()
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
-
-    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
-    if (localPlayer)
-    {
-        localPlayer->SetName(playerName);
-    }
 
     ConnectMessage connectMsg;
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
@@ -242,6 +233,15 @@ void App::OnStart()
         }
 		m_isConnected = true;
     } while (!m_isConnected);
+
+    std::string playerName = m_message;
+    m_message.clear();
+
+    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    if (localPlayer)
+    {
+        localPlayer->SetName(playerName);
+    }
 }
 
 void App::OnUpdate()
