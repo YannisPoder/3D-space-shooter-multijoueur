@@ -470,7 +470,7 @@ void App::OnNameMessage(Network::Address addr, Network::Message* msg)
     if (player != nullptr)
     {
         player->SetName(nameMsg->name);
-        cpuApp.m_message = "Joueur " + nameMsg->name + " a rejoint!";
+        cpuApp.m_message = "Player " + nameMsg->name + " joined the game!";
     }
 }
 
@@ -534,8 +534,6 @@ void App::OnSpawnShip(Network::Address addr, Network::Message* msg)
         spawnMsg->entityId,
         spawnMsg->posX, spawnMsg->posY, spawnMsg->posZ
     );
-
-    cpuApp.m_message = "Player " + CPU_STR(spawnMsg->entityId) + " joined!";
 }
 
 void App::OnSpawnMissile(Network::Address addr, Network::Message* msg)

@@ -108,7 +108,7 @@ void App::OnRender(int pass)
 {
     if (pass == CPU_PASS_UI_END)
     {
-        std::string info = "=== SERVEUR ===\n";
+        std::string info = "=== SERVER ===\n";
 		int nb_online = 0;
         for (auto& [id, data] : m_players)
         {
@@ -117,11 +117,11 @@ void App::OnRender(int pass)
                 nb_online++;
             }
 		}
-        info += "Joueurs connectes: " + std::to_string(nb_online) + "\n";
-        info += "Missiles actifs: " + std::to_string(m_missiles.size()) + "\n";
+        info += "Connected Players: " + std::to_string(nb_online) + "\n";
+        info += "Active Missiles: " + std::to_string(m_missiles.size()) + "\n";
         info += "\n" + m_message;
 
-        info += "\n\n--- Joueurs ---";
+        info += "\n\n--- Players ---";
         for (auto& [id, data] : m_players)
         {
             if (!data.isConnected)
@@ -231,7 +231,7 @@ void App::CheckCollisions()
             {
                 missilesToDelete.push_back(missileId);
                 shipsToDelete.push_back(playerId);
-                m_message = "Player " + std::to_string(playerId) + " was hit by missile from " + std::to_string(missile.ownerId);
+                m_message = "Player " + playerData.name + " was hit by missile from " + m_players[missile.ownerId].name;
             }
         }
     }
@@ -258,7 +258,7 @@ void App::CheckCollisions()
             {
                 shipsToDelete.push_back(it->first);
                 shipsToDelete.push_back(yt->first);
-                m_message = "Player " + std::to_string(it->first) + " was hit by Player " + std::to_string(yt->first);
+                m_message = "Player " + it->second.name + " was hit by Player " + yt->second.name;
 
 				it->second.score += 1;
 				yt->second.score += 1;
