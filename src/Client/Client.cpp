@@ -3,6 +3,6 @@
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int cmdShow)
 {
-	CPU_RUN(1024, 576, false);
+	CPU_RUN(1024, 576, true);
 	return 0;
 }
