@@ -553,7 +553,8 @@ void App::OnDeleteShip(Network::Address addr, Network::Message* msg)
 {
     DeleteShipMessage* deleteMsg = static_cast<DeleteShipMessage*>(msg);
 
-    cpuApp.SpawnExplosion(cpuApp.m_playerManager.GetPlayer(deleteMsg->entityId)->GetShip()->GetPosition());
+    if (!(cpuApp.m_playerManager.GetPlayer(deleteMsg->entityId) == nullptr))
+        cpuApp.SpawnExplosion(cpuApp.m_playerManager.GetPlayer(deleteMsg->entityId)->GetShip()->GetPosition());
 
     if (deleteMsg->entityId == cpuApp.m_playerManager.GetLocalPlayerId())
     {
