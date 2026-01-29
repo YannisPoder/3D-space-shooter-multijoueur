@@ -81,14 +81,165 @@ void App::SpawnEarth(SpawnZone zone)
 	
     planet.mesh.CreateSphere(25.0f, 20, 20);
 	
-    planet.texture.Load("earth.png");
+    planet.texture.Load("../../res/earth.png");
     planet.material.pTexture = &planet.texture;
 	earthEntity->pMesh = &planet.mesh;
 	earthEntity->pMaterial = &planet.material;
 
     planet.entity = earthEntity;
-    planet.entity->transform.pos.x = zone.maxX;
+    planet.entity->transform.pos.x = zone.maxX + 25;
     
+}
+
+void App::SpawnMars(SpawnZone zone)
+{
+    Planet mars;
+    mars.name = "Mars";
+    m_planets.push_back(mars);
+
+    Planet& planet = m_planets.back();
+
+    cpu_entity* marsEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(15, 20, 20);
+    
+    planet.texture.Load("../../res/mars.png");
+    planet.material.pTexture = &planet.texture;
+    marsEntity->pMesh = &planet.mesh;
+    marsEntity->pMaterial = &planet.material;
+
+    planet.entity = marsEntity;
+    planet.entity->transform.pos.x = zone.minX - 15;
+    
+}
+
+void App::SpawnVenus(SpawnZone zone)
+{
+    Planet venus;
+    venus.name = "Venus";
+    m_planets.push_back(venus);
+    Planet& planet = m_planets.back();
+    cpu_entity* venusEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(20, 20, 20);
+    
+    planet.texture.Load("../../res/venus.png");
+    planet.material.pTexture = &planet.texture;
+    venusEntity->pMesh = &planet.mesh;
+    venusEntity->pMaterial = &planet.material;
+    planet.entity = venusEntity;
+    planet.entity->transform.pos.z = zone.maxZ + 20;
+	planet.entity->transform.pos.y = zone.maxX + 20;
+}
+
+void App::SpawnMercury(SpawnZone zone)
+{
+    Planet mercury;
+    mercury.name = "Mercury";
+    m_planets.push_back(mercury);
+    Planet& planet = m_planets.back();
+    cpu_entity* mercuryEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(10, 20, 20);
+    
+    planet.texture.Load("../../res/mercury.png");
+    planet.material.pTexture = &planet.texture;
+    mercuryEntity->pMesh = &planet.mesh;
+    mercuryEntity->pMaterial = &planet.material;
+    planet.entity = mercuryEntity;
+    planet.entity->transform.pos.z = zone.minZ - 10;
+	planet.entity->transform.pos.y = zone.minY - 10;
+}
+
+void App::SpawnJupiter(SpawnZone zone)
+{
+    Planet jupiter;
+    jupiter.name = "Jupiter";
+    m_planets.push_back(jupiter);
+    Planet& planet = m_planets.back();
+    cpu_entity* jupiterEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(45, 20, 20);
+    
+    planet.texture.Load("../../res/jupiter.png");
+    planet.material.pTexture = &planet.texture;
+    jupiterEntity->pMesh = &planet.mesh;
+    jupiterEntity->pMaterial = &planet.material;
+    planet.entity = jupiterEntity;
+    planet.entity->transform.pos.y = zone.maxY + 45;
+}
+
+void App::SpawnSaturn(SpawnZone zone)
+{
+    Planet saturn;
+    saturn.name = "Saturn";
+    m_planets.push_back(saturn);
+    Planet& planet = m_planets.back();
+    cpu_entity* saturnEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(40, 20, 20);
+    
+    planet.texture.Load("../../res/saturn.png");
+    planet.material.pTexture = &planet.texture;
+    saturnEntity->pMesh = &planet.mesh;
+    saturnEntity->pMaterial = &planet.material;
+    planet.entity = saturnEntity;
+    planet.entity->transform.pos.y = zone.minY - 40;
+}
+
+void App::SpawnUranus(SpawnZone zone)
+{
+    Planet uranus;
+    uranus.name = "Uranus";
+    m_planets.push_back(uranus);
+    Planet& planet = m_planets.back();
+    cpu_entity* uranusEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(35, 20, 20);
+    
+    planet.texture.Load("../../res/uranus.png");
+    planet.material.pTexture = &planet.texture;
+    uranusEntity->pMesh = &planet.mesh;
+    uranusEntity->pMaterial = &planet.material;
+    planet.entity = uranusEntity;
+    planet.entity->transform.pos.z = zone.maxZ + 35;
+}
+
+void App::SpawnNeptune(SpawnZone zone)
+{
+    Planet neptune;
+    neptune.name = "Neptune";
+    m_planets.push_back(neptune);
+    Planet& planet = m_planets.back();
+    cpu_entity* neptuneEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(30, 20, 20);
+    
+    planet.texture.Load("../../res/neptune.png");
+    planet.material.pTexture = &planet.texture;
+    neptuneEntity->pMesh = &planet.mesh;
+    neptuneEntity->pMaterial = &planet.material;
+    planet.entity = neptuneEntity;
+    planet.entity->transform.pos.z = zone.minZ - 30;
+}
+
+void App::SpawnSun(SpawnZone zone)
+{
+    Planet sun;
+    sun.name = "Sun";
+    m_planets.push_back(sun);
+    Planet& planet = m_planets.back();
+    cpu_entity* sunEntity = cpuEngine.CreateEntity();
+    
+    planet.mesh.CreateSphere(60, 20, 20);
+    
+    planet.texture.Load("../../res/sun.png");
+    planet.material.pTexture = &planet.texture;
+    sunEntity->pMesh = &planet.mesh;
+    sunEntity->pMaterial = &planet.material;
+    planet.entity = sunEntity;
+	planet.entity->transform.pos.x = zone.minX - 60;
+	planet.entity->transform.pos.y = zone.maxY + 60;
 }
 
 bool App::IsIpAddress(const std::string& ip)
@@ -173,7 +324,18 @@ void App::OnStart()
     SpawnZone zone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
+
+    m_planets.reserve(10);
+
 	cpuApp.SpawnEarth(zone);
+    cpuApp.SpawnMars(zone);
+    cpuApp.SpawnVenus(zone);
+    cpuApp.SpawnMercury(zone);
+    cpuApp.SpawnJupiter(zone);
+    cpuApp.SpawnSaturn(zone);
+    cpuApp.SpawnUranus(zone);
+    cpuApp.SpawnNeptune(zone);
+    cpuApp.SpawnSun(zone);
 
     ConnectMessage connectMsg;
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
@@ -354,7 +516,10 @@ void App::OnExit()
 {
     for (auto it = m_missiles.begin(); it != m_missiles.end(); ++it)
         cpuEngine.Release(it->second);
+	for (auto& planet : m_planets)
+        cpuEngine.Release(planet.entity);
 	m_explosions.clear();
+    m_missiles.clear();
 }
 
 void App::OnRender(int pass)

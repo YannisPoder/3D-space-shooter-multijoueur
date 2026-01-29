@@ -35,6 +35,14 @@ public:
     void ShowConnectionConsole();
     void SpawnExplosion(XMFLOAT3 position);
 	void SpawnEarth(SpawnZone zone);
+    void SpawnMars(SpawnZone zone);
+	void SpawnVenus(SpawnZone zone);
+	void SpawnMercury(SpawnZone zone);
+	void SpawnJupiter(SpawnZone zone);
+	void SpawnSaturn(SpawnZone zone);
+	void SpawnUranus(SpawnZone zone);
+	void SpawnNeptune(SpawnZone zone);
+	void SpawnSun(SpawnZone zone);
 
 	bool IsIpAddress(const std::string& ip);
 	bool IsPortNumber(const std::string& port);
