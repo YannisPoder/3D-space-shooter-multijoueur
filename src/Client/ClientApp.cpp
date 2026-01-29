@@ -382,10 +382,16 @@ void App::OnStart()
     m_meshShip.CreateSpaceship();
     m_materialShip.ps = ShipShader;
     m_materialShip.color = cpu::ToColor(175, 175, 175);
-    m_materialShip.lighting = CPU_LIGHTING_UNLIT;
+    m_materialShip.lighting = CPU_LIGHTING_UNLIT;    
+
+    cpuEngine.GetCamera()->transform.pos.z = -5.0f;
+
+    SpawnZone zone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
+    m_playerManager.SetSpawnZone(zone);
+    m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
     m_planets.reserve(10);
-	cpuApp.SpawnEarth(zone);
+    cpuApp.SpawnEarth(zone);
     cpuApp.SpawnMars(zone);
     cpuApp.SpawnVenus(zone);
     cpuApp.SpawnMercury(zone);
@@ -394,12 +400,6 @@ void App::OnStart()
     cpuApp.SpawnUranus(zone);
     cpuApp.SpawnNeptune(zone);
     cpuApp.SpawnSun(zone);
-
-    cpuEngine.GetCamera()->transform.pos.z = -5.0f;
-
-    SpawnZone zone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
-    m_playerManager.SetSpawnZone(zone);
-    m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
     Connection();
 }
