@@ -124,6 +124,44 @@ void App::SpawnExplosion(const XMFLOAT3& position)
 	m_explosions.push_back(emitter);
 }
 
+bool App::IsIpAddress(const std::string& ip)
+{
+    int segments = 0;
+    int chCount = 0;
+    for (char c : ip)
+    {
+        if (c == '.')
+        {
+            if (chCount == 0) return false;
+            segments++;
+            chCount = 0;
+        }
+        else if (isdigit(c))
+        {
+            chCount++;
+            if (chCount > 3) return false;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    if (chCount == 0) return false;
+    segments++;
+    return segments == 4;
+}
+
+bool App::IsPortNumber(const std::string& port)
+{
+    for (char c : port)
+    {
+        if (!isdigit(c))
+            return false;
+    }
+    int portNum = std::stoi(port);
+    return portNum > 0 && portNum <= 65535;
+}
+
 App::App()
 {
     s_pApp = this;
@@ -142,20 +180,7 @@ App::~App()
 }
 
 void App::OnStart()
-{
-    ShowConnectionConsole();
-    std::string playerName = m_message;
-    m_message.clear();
-
-    m_font.Create(12);
-    
-    m_meshMissile.CreateSphere(0.2f, 10, 10);
-    m_materialMissile.ps = MissileShader;
-
-    m_meshShip.CreateSpaceship();
-    
-    cpuEngine.GetCamera()->transform.pos.z = -5.0f;
-
+{  
     m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransformCallback);
     m_dispatcher.RegisterMessageType<MissileTransformMessage>(OnMissileTransformCallback);
     m_dispatcher.RegisterMessageType<SpawnShipMessage>(OnSpawnShipCallback);
@@ -166,9 +191,18 @@ void App::OnStart()
     m_dispatcher.RegisterMessageType<DisconnectMessage>(OnDisconnectRequestCallback);
     m_dispatcher.RegisterMessageType<NameMessage>(OnNameMessageCallback);
 	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessageCallback);
+   
+    std::string playerName = m_message;
+    m_message.clear();
 
-    int port = std::stoi(m_serverPort);
-    m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
+    m_font.Create(12);
+
+    m_meshMissile.CreateSphere(0.2f, 10, 10);
+    m_materialMissile.ps = MissileShader;
+
+    m_meshShip.CreateSpaceship();
+
+    cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
     SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
     m_playerManager.SetSpawnZone(zone);
@@ -183,12 +217,31 @@ void App::OnStart()
     ConnectMessage connectMsg;
     connectMsg.clientId = m_playerManager.GetLocalPlayerId();
     Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
-    if (!m_networkManager.SendPackage(connectPacket, m_serverAddr))
-    {
-        m_isConnected = false;
-        m_message = "Failed to connect to server.";
-        return;
-    }
+
+    do {
+        ShowConnectionConsole();
+
+        if (!IsIpAddress(m_serverIp))
+        {
+            continue;
+        }
+
+        if (!IsPortNumber(m_serverPort))
+        {
+            continue;
+		}
+
+        int port = std::stoi(m_serverPort);
+        m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
+
+        if (!m_networkManager.SendPackage(connectPacket, m_serverAddr))
+        {
+            m_isConnected = false;
+            m_message = "Failed to connect to server.";
+            return;
+        }
+		m_isConnected = true;
+    } while (!m_isConnected);
 }
 
 void App::OnUpdate()

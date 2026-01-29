@@ -26,6 +26,9 @@ public:
     void ShowConnectionConsole();
     void SpawnExplosion(const XMFLOAT3& position);
 
+	bool IsIpAddress(const std::string& ip);
+	bool IsPortNumber(const std::string& port);
+
     void OnShipTransform(Network::Address addr, Network::Message* msg);
     void OnMissileTransform(Network::Address addr, Network::Message* msg);
     void OnSpawnShip(Network::Address addr, Network::Message* msg);
