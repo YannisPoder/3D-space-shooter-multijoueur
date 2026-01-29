@@ -204,9 +204,12 @@ void App::OnStart()
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
     m_materialMissile.ps = MissileShader;
+    m_materialMissile.lighting = CPU_LIGHTING_UNLIT;
 
     m_meshShip.CreateSpaceship();
     m_materialShip.ps = ShipShader;
+    m_materialShip.color = cpu::ToColor(175, 175, 175);
+    m_materialShip.lighting = CPU_LIGHTING_UNLIT;
 
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
