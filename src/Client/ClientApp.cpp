@@ -3,10 +3,6 @@
 #include <iostream>
 #include <Windows.h>
 
-#ifndef CPU_PI
-#define CPU_PI 3.14159265358979323846f
-#endif
-
 static void OnShipTransformCallback(Network::Address addr, Network::Message* msg)
 {
     App::GetInstance().OnShipTransform(addr, msg);
@@ -170,7 +166,7 @@ void App::OnStart()
     int port = std::stoi(m_serverPort);
     m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
 
-    SpawnZone zone = { -50.0f, 50.0f, 0.0f, 0.0f, -50.0f, 50.0f };
+    SpawnZone zone = { BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS, BORDER_MINUS, BORDER_PLUS };
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
