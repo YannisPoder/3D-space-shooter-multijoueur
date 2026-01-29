@@ -46,7 +46,7 @@ void Ship::AnchorCamera()
     float distanceBehind = 3.0f;
     
     pCamera->transform.pos.x = m_entity->transform.pos.x - m_entity->transform.dir.x * distanceBehind;
-    pCamera->transform.pos.y = m_entity->transform.pos.y - m_entity->transform.dir.y * distanceBehind;
+    pCamera->transform.pos.y = m_entity->transform.pos.y - m_entity->transform.dir.y * distanceBehind - .5f;
     pCamera->transform.pos.z = m_entity->transform.pos.z - m_entity->transform.dir.z * distanceBehind;
     
     pCamera->transform.LookTo(m_entity->transform.dir);

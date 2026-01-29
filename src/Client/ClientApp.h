@@ -10,6 +10,15 @@ struct Emitter
 	float lifetime;
 };
 
+struct Planet
+{
+    cpu_entity* entity;
+    cpu_mesh mesh;
+    cpu_material material;
+    cpu_texture texture;
+    std::string name;
+};
+
 class App
 {
 public:
@@ -26,6 +35,15 @@ public:
     void ShowConnectionConsole();
 	void Connection();
     void SpawnExplosion(XMFLOAT3 position);
+	void SpawnEarth(SpawnZone zone);
+    void SpawnMars(SpawnZone zone);
+	void SpawnVenus(SpawnZone zone);
+	void SpawnMercury(SpawnZone zone);
+	void SpawnJupiter(SpawnZone zone);
+	void SpawnSaturn(SpawnZone zone);
+	void SpawnUranus(SpawnZone zone);
+	void SpawnNeptune(SpawnZone zone);
+	void SpawnSun(SpawnZone zone);
 
 	bool IsIpAddress(const std::string& ip);
 	bool IsPortNumber(const std::string& port);
@@ -69,6 +87,8 @@ private:
     std::unordered_map<uint32_t, cpu_entity*> m_missiles;
     cpu_mesh m_meshMissile;
     cpu_material m_materialMissile;
+
+	std::vector<Planet> m_planets;
 
     cpu_font m_font;
 	cpu_font m_redfont;
