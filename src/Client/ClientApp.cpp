@@ -11,7 +11,7 @@ void App::ShowConnectionConsole()
     freopen_s(&pFile, "CONOUT$", "w", stdout);
 
     std::cout << "========================================" << std::endl;
-    std::cout << "        Connexion configuration         " << std::endl;
+    std::cout << "        Connection configuration        " << std::endl;
     std::cout << "           '-' For default              " << std::endl;
     std::cout << "========================================" << std::endl;
 
@@ -45,9 +45,69 @@ void App::ShowConnectionConsole()
     m_message = playerName;
 }
 
+void App::Connection()
+{
+    ConnectMessage connectMsg;
+    connectMsg.clientId = m_playerManager.GetLocalPlayerId();
+    Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
+
+    std::string playerName;
+
+    do {
+        ShowConnectionConsole();
+
+        if (!IsIpAddress(m_serverIp))
+        {
+            continue;
+        }
+
+        if (!IsPortNumber(m_serverPort))
+        {
+            continue;
+        }
+
+        playerName = m_message;
+        m_message.clear();
+
+        int port = std::stoi(m_serverPort);
+        m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
+
+        if (!m_networkManager.SendPackage(connectPacket, m_serverAddr))
+        {
+            m_isConnected = false;
+            m_message = "Failed to connect to server.";
+            return;
+        }
+
+        float waitingTime = 0.0f;
+        std::chrono::time_point<std::chrono::steady_clock> startingTime = std::chrono::high_resolution_clock::now();
+
+        while (waitingTime < 5.0f)
+        {
+            m_networkManager.Update();
+            std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<float> delta = currentTime - startingTime;
+            startingTime = currentTime;
+            waitingTime += delta.count();
+
+            std::pair<Network::Address, Network::Package> pair;
+            while (m_networkManager.Pull(pair))
+            {
+                m_dispatcher.Dispatch(pair);
+            }
+
+            if (m_isConnected)
+                break;
+        }
+
+    } while (!m_isConnected);
+
+    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
+    localPlayer->SetName(playerName);
+}
+
 void App::SpawnExplosion(XMFLOAT3 position)
 {
-
     cpu_particle_emitter* pExplosion = cpuEngine.CreateParticleEmitter();
     pExplosion->pos = position;
 
@@ -125,7 +185,7 @@ App::~App()
 }
 
 void App::OnStart()
-{  
+{
     cpuEngine.GetParticleData()->Create(100000);
 
     m_dispatcher.RegisterMessageType<ShipTransformMessage>(OnShipTransform);
@@ -140,11 +200,13 @@ void App::OnStart()
 	m_dispatcher.RegisterMessageType<StatMessage>(OnStatMessage);
     
     m_font.Create(12);
+    m_redfont.Create(12, CPU_RED);
 
     m_meshMissile.CreateSphere(0.2f, 10, 10);
     m_materialMissile.ps = MissileShader;
 
     m_meshShip.CreateSpaceship();
+    m_materialShip.ps = ShipShader;
 
     cpuEngine.GetCamera()->transform.pos.z = -5.0f;
 
@@ -152,63 +214,7 @@ void App::OnStart()
     m_playerManager.SetSpawnZone(zone);
     m_playerManager.SetLocalPlayerId(m_networkManager.GetId());
 
-    ConnectMessage connectMsg;
-    connectMsg.clientId = m_playerManager.GetLocalPlayerId();
-    Network::Package connectPacket = m_dispatcher.CreatePackage(&connectMsg);
-
-    std::string playerName;
-
-    do {
-        ShowConnectionConsole();
-
-        if (!IsIpAddress(m_serverIp))
-        {
-            continue;
-        }
-
-        if (!IsPortNumber(m_serverPort))
-        {
-            continue;
-		}
-
-        playerName = m_message;
-        m_message.clear();
-
-        int port = std::stoi(m_serverPort);
-        m_serverAddr = Network::Address(m_serverIp, static_cast<uint16_t>(port));
-
-        if (!m_networkManager.SendPackage(connectPacket, m_serverAddr))
-        {
-            m_isConnected = false;
-            m_message = "Failed to connect to server.";
-            return;
-        }
-
-        float waitingTime = 0.0f;
-        std::chrono::time_point<std::chrono::steady_clock> startingTime = std::chrono::high_resolution_clock::now();
-
-        while (waitingTime < 5.0f)
-        {
-            m_networkManager.Update();
-            std::chrono::time_point<std::chrono::steady_clock> currentTime = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<float> delta = currentTime - startingTime;
-            startingTime = currentTime;
-            waitingTime += delta.count();
-
-            std::pair<Network::Address, Network::Package> pair;
-            while (m_networkManager.Pull(pair))
-            {
-                m_dispatcher.Dispatch(pair);
-            }
-
-            if (m_isConnected)
-                break;
-        }
-
-    } while (!m_isConnected);
-
-    Player* localPlayer = m_playerManager.CreatePlayer(m_playerManager.GetLocalPlayerId());
-    localPlayer->SetName(playerName);
+    Connection();
 }
 
 void App::OnUpdate()
@@ -336,53 +342,64 @@ void App::OnExit()
 
 void App::OnRender(int pass)
 {
-    if (pass == CPU_PASS_UI_END)
+    switch(pass)
     {
-        Ship* localShip = m_playerManager.GetLocalShip();
-        Player* localPlayer = m_playerManager.GetLocalPlayer();
-
-        std::string info = CPU_STR(cpuTime.fps) + " fps | " + CPU_STR(m_missiles.size()) + " missiles ";
-        info += m_isConnected ? "[ONLINE]" : "[OFFLINE]";
-
-        if (localShip != nullptr)
+    case CPU_PASS_CLEAR_END:
         {
-            info += "\nPosition: (" + CPU_STR(localShip->GetPosition().x) + ", " +
-                CPU_STR(localShip->GetPosition().y) + ", " +
-                CPU_STR(localShip->GetPosition().z) + ")";
+            XMFLOAT3 skyColor= cpu::ToColor(25, 28, 87);
+            XMFLOAT3 groundColor= cpu::ToColor(34, 39, 119);
+            cpuDevice.ClearSky(groundColor,skyColor);
+            break;
         }
-        else
+    case CPU_PASS_UI_END :
         {
-            info += "\n[DEAD] Press SPACE to respawn";
-        }
+            Ship* localShip = m_playerManager.GetLocalShip();
+            Player* localPlayer = m_playerManager.GetLocalPlayer();
 
-        if (localPlayer != nullptr)
-        {
-            info += "\nScore: " + CPU_STR(localPlayer->GetScore()) + 
-                    " | Deaths: " + CPU_STR(localPlayer->GetDeaths());
-        }
+            std::string info = CPU_STR(cpuTime.fps) + " fps | " + CPU_STR(m_missiles.size()) + " missiles ";
+            info += m_isConnected ? "[ONLINE]" : "[OFFLINE]";
+
+            if (localShip != nullptr)
+            {
+                info += "\nPosition: (" + CPU_STR(localShip->GetPosition().x) + ", " +
+                    CPU_STR(localShip->GetPosition().y) + ", " +
+                    CPU_STR(localShip->GetPosition().z) + ")";
+            }
+            else
+            {
+                info += "\n[DEAD] Press SPACE to respawn";
+            }
+
+            if (localPlayer != nullptr)
+            {
+                info += "\nScore: " + CPU_STR(localPlayer->GetScore()) + 
+                        " | Deaths: " + CPU_STR(localPlayer->GetDeaths());
+            }
         
-        info = m_message + "\n\n" + info + "\n" + m_serverIp;
-        cpuDevice.DrawText(&m_font, info.c_str(), cpuDevice.GetWidth() * 0.5, 10, CPU_TEXT_CENTER);
+            info = m_message + "\n\n" + info + "\n" + m_serverIp;
+            cpuDevice.DrawText(&m_font, info.c_str(), cpuDevice.GetWidth() * 0.5, 10, CPU_TEXT_CENTER);
+            
+            std::unordered_map<uint32_t, Player*> map =  m_playerManager.GetAllPlayers();
+            for (auto& [id, player] : map)
+            {
+                if (player->IsAlive() == false)
+                    continue;
 
-        XMFLOAT3 posCamera = cpuEngine.GetCamera()->transform.pos;
-        std::unordered_map<uint32_t, Player*> map =  m_playerManager.GetAllPlayers();
-        for (auto& [id, player] : map)
-        {
-            if (player->IsAlive() == false)
-                continue;
+                if (player->GetShip()->GetEntity()->visible == false)
+                    continue;
 
-            if (player->GetShip()->GetEntity()->visible == false)
-                continue;
+                std::string name = player->GetName();
+                cpu_rectangle box = player->GetShip()->GetEntity()->box;
+                XMFLOAT2 max = box.max;
+                XMFLOAT2 min = box.min;
+                float offset = 1000.f * 1/(max.y - min.y);
 
-            std::string name = player->GetName();
-            cpu_rectangle box = player->GetShip()->GetEntity()->box;
-            XMFLOAT2 max = box.max;
-            XMFLOAT2 min = box.min;
-            XMFLOAT3 posPlayer = player->GetShip()->GetEntity()->transform.pos;
-            float offset = 100.f * 1/(max.y - min.y);
-
-            cpuDevice.DrawText(&m_font, name.c_str(), (max.x - min.x) / 2 + min.x, min.y - offset, CPU_TEXT_CENTER);
+                cpuDevice.DrawText(id == m_playerManager.GetLocalPlayerId() ? &m_font : &m_redfont, name.c_str(), (max.x - min.x) / 2 + min.x, min.y - offset, CPU_TEXT_CENTER);
+            }
+        break;
         }
+    default:
+        break;
     }
 }
 
@@ -599,10 +616,10 @@ void App::OnDisconnectRequest(Network::Address addr, Network::Message* msg)
 
 void App::MissileShader(cpu_ps_io& io) 
 { 
-    io.color.x = io.p.color.x; 
+    io.color.x = io.p.color.x;
 }
 
-void App::MyPixelShader(cpu_ps_io& io) 
+void App::ShipShader(cpu_ps_io& io) 
 { 
-    io.color = io.p.color; 
+    io.color = io.p.color;
 }

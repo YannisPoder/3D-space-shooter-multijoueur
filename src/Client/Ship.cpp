@@ -6,6 +6,7 @@ Ship::Ship(uint32_t ownerId)
 {
     m_entity = cpuEngine.CreateEntity();
     m_entity->pMesh = cpuApp.GetMeshShip();
+    m_entity->pMaterial = cpuApp.GetMaterialShip();
     m_entity->transform.Scale(0.25f);
 }
  
